@@ -28,6 +28,18 @@ public static class AppConfig
         return int.TryParse(value, out var parsed) && parsed > 0 ? parsed : fallback;
     }
 
+    /// <summary>
+    /// Invalidates the cache, forcing a reload on the next access.
+    /// Useful for testing when config files are modified.
+    /// </summary>
+    public static void InvalidateCache()
+    {
+        lock (Lock)
+        {
+            _lastCacheTime = DateTime.MinValue;
+        }
+    }
+
     private static IReadOnlyDictionary<string, string?> GetCachedFileValues()
     {
         lock (Lock)
