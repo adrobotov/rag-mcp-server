@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="Core/RagServer.Core.csproj" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/RagServer.Tests.csproj" />
+  </Folder>
+  <Project Path="MCPserver.csproj" />
+</Solution>

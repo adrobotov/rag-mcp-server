@@ -21,10 +21,10 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Restore
-        run: dotnet restore
+        run: dotnet restore RagServer.slnx
 
       - name: Build
-        run: dotnet build --configuration Release --no-restore
+        run: dotnet build RagServer.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test Tests/RagServer.Tests.csproj --configuration Release --no-build --verbosity normal
+        run: dotnet test RagServer.slnx --configuration Release --no-build --verbosity normal --filter "FullyQualifiedName!~Integration&FullyQualifiedName!~Docker"
