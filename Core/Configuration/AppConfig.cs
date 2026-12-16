@@ -119,14 +119,6 @@ public static class AppConfig
     private static void OnFileChanged(object sender, FileSystemEventArgs e) => InvalidateCache();
     private static void OnFileRenamed(object sender, RenamedEventArgs e) => InvalidateCache();
 
-    private static void InvalidateCache()
-    {
-        lock (Lock)
-        {
-            _lastCacheTime = DateTime.MinValue;
-        }
-    }
-
     private static IReadOnlyDictionary<string, string?> LoadFile(string path)
     {
         if (!File.Exists(path))
