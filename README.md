@@ -1,6 +1,7 @@
 # RAG MCP Server
 
-[![CI](https://github.com/avdrobotov/MCPserver/actions/workflows/ci.yml/badge.svg)](https://github.com/avdrobotov/MCPserver/actions/workflows/ci.yml)
+[![CI](https://github.com/adrobotov/rag-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/adrobotov/rag-mcp-server/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 MCP-сервер на C# (.NET 10) для локальной базы знаний из Markdown и PDF.
 Гибридный поиск: pgvector (HNSW) + полнотекстовый индекс PostgreSQL, объединение через
@@ -169,3 +170,7 @@ docker-compose up -d
   `delete_document` или `prune_missing` (автоматической чистки при индексации нет).
 - Полнотекстовый индекс использует словари `russian` и `english`; другие языки
   находятся только векторным поиском.
+
+## Лицензия
+
+[MIT](LICENSE)
