@@ -89,7 +89,7 @@ public sealed class EmbeddingCache : IDisposable
         {
             lock (_lruLock)
             {
-                if (entry.Node.List != null)
+                if (entry.Node is not null)
                     _lruList.Remove(entry.Node);
             }
 

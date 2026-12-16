@@ -19,16 +19,16 @@ builder.Services.AddSingleton<EmbeddingService>();
 builder.Services.AddSingleton<RagSchemaInitializer>();
 builder.Services.AddSingleton<IndexerService>();
 builder.Services.AddSingleton<SearchService>();
-builder.Services.AddSingleton(sp => 
+
+// FileWatcherService is registered only when watching is enabled, so the DI
+// container never has to deal with a nullable service registration.
+if (options.WatchEnabled)
 {
-    var opts = sp.GetRequiredService<RagOptions>();
-    if (!opts.WatchEnabled) return null;
-    
-    return new FileWatcherService(
+    builder.Services.AddSingleton(sp => new FileWatcherService(
         sp.GetRequiredService<IndexerService>(),
-        opts,
-        sp.GetRequiredService<ILogger<FileWatcherService>>());
-});
+        options,
+        sp.GetRequiredService<ILogger<FileWatcherService>>()));
+}
 
 // RagDatabase and EmbeddingService implement IDisposable/IAsyncDisposable,
 // which the DI container will dispose on shutdown.

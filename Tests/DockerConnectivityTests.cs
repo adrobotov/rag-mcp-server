@@ -17,7 +17,7 @@ public sealed class DockerConnectivityTests
             .WithPassword("test")
             .Build();
 
-        await postgres.StartAsync();
+        await postgres.StartAsync(TestContext.Current.CancellationToken);
 
         // Verify we can get connection string
         var connectionString = postgres.GetConnectionString();
