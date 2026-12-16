@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "description": "RAG over local Markdown and PDF files: pgvector hybrid search with local Ollama embeddings.",
+  "name": "io.github.avdrobotov/rag-knowledge-base-mcp",
+  "version": "0.1.0-beta",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "identifier": "RagKnowledgeBaseMcpServer",
+      "version": "0.1.0-beta",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [],
+      "environmentVariables": [
+        {
+          "name": "PGHOST",
+          "description": "PostgreSQL host",
+          "isRequired": false
+        },
+        {
+          "name": "PGPASSWORD",
+          "description": "PostgreSQL password",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "RAG_PG_DATABASE",
+          "description": "Database name, defaults to 'vectors'",
+          "isRequired": false
+        },
+        {
+          "name": "RAG_EMBEDDING_MODEL",
+          "description": "Ollama embedding model, defaults to 'nomic-embed-text'",
+          "isRequired": false
+        }
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/avdrobotov/MCPserver",
+    "source": "github"
+  }
+}
