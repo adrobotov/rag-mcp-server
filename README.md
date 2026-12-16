@@ -1,5 +1,7 @@
 # RAG MCP Server
 
+[![CI](https://github.com/avdrobotov/MCPserver/actions/workflows/ci.yml/badge.svg)](https://github.com/avdrobotov/MCPserver/actions/workflows/ci.yml)
+
 MCP-сервер на C# (.NET 10) для локальной базы знаний из Markdown и PDF.
 Гибридный поиск: pgvector (HNSW) + полнотекстовый индекс PostgreSQL, объединение через
 Reciprocal Rank Fusion. Эмбеддинги считает локальный Ollama, ничего не уходит в облако.
@@ -21,6 +23,8 @@ Reciprocal Rank Fusion. Эмбеддинги считает локальный O
 - `index_path(path)` — индексирует файл или папку, неизменённые файлы пропускаются по SHA256
 - `list_documents()` — список документов с числом фрагментов
 - `delete_document(path)` — удаляет документ и его фрагменты
+- `prune_missing()` — удаляет из базы записи, чьи файлы пропали с диска (переименования,
+  удаление вне сервера); фрагменты удаляются каскадно
 
 ## Настройка
 
@@ -31,13 +35,32 @@ Reciprocal Rank Fusion. Эмбеддинги считает локальный O
 | `PGHOST` / `PGPORT` / `PGUSER` / `PGPASSWORD` | `localhost` / `5432` / `postgres` / — | Подключение к PostgreSQL |
 | `RAG_PG_DATABASE` | `vectors` | Имя базы |
 | `RAG_PG_CONNECTION` | — | Полная строка подключения, переопределяет PG-переменные |
+| `RAG_PG_MAX_POOL_SIZE` | `100` | Максимальный размер пула соединений |
+| `RAG_PG_MIN_POOL_SIZE` | `0` | Минимальный размер пула соединений |
+| `RAG_PG_CONNECTION_IDLE_LIFETIME` | `300` | Время жизни неактивных соединений (сек) |
+| `RAG_PG_COMMAND_TIMEOUT` | `30` | Таймаут команд к БД (сек) |
 | `RAG_OLLAMA_URL` | `http://127.0.0.1:11434` | Адрес Ollama |
 | `RAG_EMBEDDING_MODEL` | `nomic-embed-text` | Модель эмбеддингов |
 | `RAG_CHUNK_SIZE` | `1000` | Размер фрагмента в символах |
 | `RAG_CHUNK_OVERLAP` | `150` | Перекрытие фрагментов |
+| `RAG_ALLOWED_ROOTS` | — | Разрешённые директории для индексации (через `;` или `,`) |
 
 Размерность вектора определяется у модели при первом запуске и создаёт таблицы под неё.
 При смене модели на другую размерность сервер попросит переиндексировать базу.
+
+Обращения к Ollama повторяются при сетевых сбоях (4 попытки, экспоненциальная задержка):
+кратковременный простой Ollama не ломает ни индексацию, ни поиск.
+
+### Производительность
+
+Сервер включает несколько механизмов оптимизации:
+
+- **Кэширование конфигурации** — JSON-файл конфигурации кэшируется с автоматической
+  перезагрузкой при изменении через FileSystemWatcher
+- **LRU-кэш эмбеддингов** — повторные запросы используют кэшированные векторы (1000 записей, 100MB по умолчанию)
+- **Rate limiting** — ограничение параллельных запросов к Ollama (3 одновременно)
+- **Пулы соединений** — настраиваемое количество соединений к PostgreSQL
+- **Автоматическая переиндексация** — опциональный FileSystemWatcher для отслеживания изменений файлов
 
 ## Требования к PostgreSQL
 
@@ -72,8 +95,53 @@ dotnet build
 dotnet run -- --index "D:\docs"          # индексация
 dotnet run -- --search "запрос" 5        # проверка поиска
 dotnet run -- --list                     # список документов
+dotnet run -- --delete "D:\docs\a.md"    # удалить документ из базы
+dotnet run -- --prune                    # вычистить записи без файлов на диске
+dotnet run -- --health                   # проверить подключение к PostgreSQL и Ollama
 dotnet run                               # MCP-сервер по stdio
 ```
+
+### Проверка состояния
+
+Команда `--health` проверяет подключение к всем зависимостям:
+
+```bash
+dotnet run -- --health
+# Checking PostgreSQL connection...
+# ✓ PostgreSQL: OK
+# Checking Ollama connection...
+# ✓ Ollama: OK (model: nomic-embed-text, dimensions: 768)
+# 
+# All services healthy!
+```
+
+### Интеграционные тесты
+
+Проект включает интеграционные тесты, требующие Docker для запуска Testcontainers:
+
+```bash
+# Запуск всех тестов (включая интеграционные)
+dotnet test Tests/RagServer.Tests.csproj
+
+# Запуск только unit-тестов
+dotnet test Tests/RagServer.Tests.csproj --filter "FullyQualifiedName!~Integration&FullyQualifiedName!~Docker"
+
+# Запуск только интеграционных тестов
+dotnet test Tests/RagServer.Tests.csproj --filter "FullyQualifiedName~Integration"
+```
+
+Интеграционные тесты используют PostgreSQL с pgvector в Docker контейнерах и автоматически
+останавливают контейнеры после завершения.
+
+### Docker Compose для разработки
+
+Для локальной разработки можно использовать готовую конфигурацию:
+
+```bash
+docker-compose up -d
+```
+
+Это запустит PostgreSQL с pgvector и Ollama с настроенными volumes для персистентности.
 
 Подключение в конфиге MCP-клиента:
 
@@ -97,6 +165,7 @@ dotnet run                               # MCP-сервер по stdio
 ## Ограничения
 
 - Сервер не генерирует ответы, только возвращает фрагменты с источниками.
-- Удалённые с диска файлы не исчезают из базы автоматически — нужен `delete_document`.
+- Удалённые или переименованные с диска файлы остаются в базе, пока не вызовут
+  `delete_document` или `prune_missing` (автоматической чистки при индексации нет).
 - Полнотекстовый индекс использует словари `russian` и `english`; другие языки
   находятся только векторным поиском.

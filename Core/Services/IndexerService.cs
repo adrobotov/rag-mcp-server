@@ -91,6 +91,8 @@ public sealed class IndexerService
         {
             ".md" or ".markdown" => "md",
             ".pdf" => "pdf",
+            ".txt" => "txt",
+            ".html" or ".htm" => "html",
             _ => null,
         };
 
@@ -108,9 +110,23 @@ public sealed class IndexerService
             return IndexOutcome.Skipped;
         }
 
-        var chunks = docType == "md"
-            ? DocumentParser.ParseMarkdown(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap)
-            : DocumentParser.ParsePdf(file, _options.ChunkSize, _options.ChunkOverlap);
+        IReadOnlyList<DocumentChunk> chunks;
+        if (docType == "md")
+        {
+            chunks = DocumentParser.ParseMarkdown(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else if (docType == "txt")
+        {
+            chunks = DocumentParser.ParseText(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else if (docType == "html")
+        {
+            chunks = DocumentParser.ParseHtml(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else // pdf
+        {
+            chunks = DocumentParser.ParsePdf(file, _options.ChunkSize, _options.ChunkOverlap);
+        }
 
         if (chunks.Count == 0)
         {
@@ -249,7 +265,7 @@ public sealed class IndexerService
             .Where(f =>
             {
                 var extension = Path.GetExtension(f).ToLowerInvariant();
-                return extension is ".md" or ".markdown" or ".pdf";
+                return extension is ".md" or ".markdown" or ".pdf" or ".txt" or ".html" or ".htm";
             })
             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
             .ToList();

@@ -15,6 +15,7 @@ public sealed record DocumentInfo(string Path, string DocType, int Chunks, DateT
 public sealed class SearchService
 {
     private const int RrfK = 60;
+    private const string UndefinedTable = "42P01";
 
     private readonly RagDatabase _database;
     private readonly EmbeddingService _embeddings;
@@ -93,8 +94,6 @@ public sealed class SearchService
 
     public async Task<IReadOnlyList<DocumentInfo>> ListDocumentsAsync(CancellationToken ct)
     {
-        await _schema.EnsureAsync(ct);
-
         const string sql = """
             SELECT d.path, d.doc_type, count(c.id)::int, d.indexed_at
             FROM documents d
@@ -107,14 +106,21 @@ public sealed class SearchService
         await using var command = new NpgsqlCommand(sql, connection);
 
         var documents = new List<DocumentInfo>();
-        await using var reader = await command.ExecuteReaderAsync(ct);
-        while (await reader.ReadAsync(ct))
+        try
         {
-            documents.Add(new DocumentInfo(
-                reader.GetString(0),
-                reader.GetString(1),
-                reader.GetInt32(2),
-                reader.GetFieldValue<DateTimeOffset>(3)));
+            await using var reader = await command.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+            {
+                documents.Add(new DocumentInfo(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetInt32(2),
+                    reader.GetFieldValue<DateTimeOffset>(3)));
+            }
+        }
+        catch (PostgresException ex) when (ex.SqlState == UndefinedTable)
+        {
+            // Schema was never created — the knowledge base is simply empty.
         }
 
         return documents;
@@ -122,11 +128,50 @@ public sealed class SearchService
 
     public async Task<bool> DeleteDocumentAsync(string path, CancellationToken ct)
     {
-        await _schema.EnsureAsync(ct);
-
         await using var connection = await _database.DataSource.OpenConnectionAsync(ct);
         await using var command = new NpgsqlCommand("DELETE FROM documents WHERE path = $1", connection);
         command.Parameters.AddWithValue(Path.GetFullPath(path));
-        return await command.ExecuteNonQueryAsync(ct) > 0;
+
+        try
+        {
+            return await command.ExecuteNonQueryAsync(ct) > 0;
+        }
+        catch (PostgresException ex) when (ex.SqlState == UndefinedTable)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Removes documents whose source file no longer exists on disk, e.g. after
+    /// renames or deletions performed outside the server. Chunk rows follow via cascade.
+    /// </summary>
+    public async Task<int> PruneMissingAsync(CancellationToken ct)
+    {
+        await using var connection = await _database.DataSource.OpenConnectionAsync(ct);
+
+        var paths = new List<string>();
+        try
+        {
+            await using var select = new NpgsqlCommand("SELECT path FROM documents", connection);
+            await using var reader = await select.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                paths.Add(reader.GetString(0));
+        }
+        catch (PostgresException ex) when (ex.SqlState == UndefinedTable)
+        {
+            return 0;
+        }
+
+        var missing = paths.Where(path => !File.Exists(path)).ToArray();
+        if (missing.Length == 0)
+            return 0;
+
+        await using var delete = new NpgsqlCommand("DELETE FROM documents WHERE path = ANY($1)", connection);
+        delete.Parameters.AddWithValue(missing);
+        var removed = await delete.ExecuteNonQueryAsync(ct);
+
+        _logger.LogInformation("Pruned {Count} document(s) whose files are missing", removed);
+        return removed;
     }
 }

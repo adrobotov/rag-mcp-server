@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using Pgvector;
 using Pgvector.Npgsql;
@@ -7,16 +8,41 @@ namespace RagServer.Data;
 
 /// <summary>
 /// Owns the PostgreSQL connection pool and creates the pgvector schema on demand.
+/// Implements <see cref="IAsyncDisposable"/> so the DI container disposes the pool
+/// gracefully on application shutdown.
 /// </summary>
 public sealed class RagDatabase : IAsyncDisposable
 {
     private readonly NpgsqlDataSource _dataSource;
+    private readonly ILogger<RagDatabase>? _logger;
 
     public RagDatabase(RagOptions options)
     {
-        var builder = new NpgsqlDataSourceBuilder(options.ConnectionString);
+        var connectionString = BuildConnectionStringWithOptions(options);
+        var builder = new NpgsqlDataSourceBuilder(connectionString);
         builder.UseVector();
         _dataSource = builder.Build();
+    }
+
+    public RagDatabase(RagOptions options, ILogger<RagDatabase> logger)
+    {
+        var connectionString = BuildConnectionStringWithOptions(options);
+        var builder = new NpgsqlDataSourceBuilder(connectionString);
+        builder.UseVector();
+        _dataSource = builder.Build();
+        _logger = logger;
+    }
+
+    private static string BuildConnectionStringWithOptions(RagOptions options)
+    {
+        var builder = new Npgsql.NpgsqlConnectionStringBuilder(options.ConnectionString)
+        {
+            MaxPoolSize = options.PgMaxPoolSize,
+            MinPoolSize = options.PgMinPoolSize,
+            ConnectionIdleLifetime = options.PgConnectionIdleLifetime,
+            Timeout = options.PgCommandTimeout,
+        };
+        return builder.ToString();
     }
 
     public NpgsqlDataSource DataSource => _dataSource;
@@ -101,5 +127,9 @@ public sealed class RagDatabase : IAsyncDisposable
 
     public static Vector ToVector(float[] values) => new(values);
 
-    public async ValueTask DisposeAsync() => await _dataSource.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        _logger?.LogDebug("Disposing NpgsqlDataSource");
+        await _dataSource.DisposeAsync();
+    }
 }

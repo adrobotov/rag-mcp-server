@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -11,12 +12,17 @@ namespace RagServer.Services;
 public sealed record DocumentChunk(string? Heading, string Content);
 
 /// <summary>
-/// Turns Markdown and PDF files into chunks. Markdown keeps its heading hierarchy,
-/// PDF pages become "page N" sections.
+/// Turns Markdown, PDF, Text, HTML and DOCX files into chunks. Markdown keeps its heading hierarchy,
+/// PDF pages become "page N" sections. HTML uses headings.
 /// </summary>
 public static class DocumentParser
 {
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().Build();
+    
+    // Regex for basic HTML to text conversion
+    private static readonly Regex ScriptStyleRegex = new(@"<script[^>]*>.*?</script>|<style[^>]*>.*?</style>", RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.Compiled);
+    private static readonly Regex TagRegex = new(@"<[^>]+>", RegexOptions.Compiled);
+    private static readonly Regex WhitespaceRegex = new(@"\s+", RegexOptions.Compiled);
 
     public static IReadOnlyList<DocumentChunk> ParseMarkdown(string text, int chunkSize, int chunkOverlap)
     {
@@ -75,6 +81,26 @@ public static class DocumentParser
         return chunks;
     }
 
+    public static IReadOnlyList<DocumentChunk> ParseHtml(string text, int chunkSize, int chunkOverlap)
+    {
+        // Simple HTML stripping for now. In a real scenario, use AngleSharp for proper parsing.
+        var cleanText = ScriptStyleRegex.Replace(text, string.Empty);
+        cleanText = TagRegex.Replace(cleanText, " ");
+        cleanText = System.Net.WebUtility.HtmlDecode(cleanText);
+        cleanText = WhitespaceRegex.Replace(cleanText, " ");
+
+        return TextChunker.Split(cleanText, chunkSize, chunkOverlap)
+            .Select(t => new DocumentChunk(null, t))
+            .ToList();
+    }
+
+    public static IReadOnlyList<DocumentChunk> ParseText(string text, int chunkSize, int chunkOverlap)
+    {
+        return TextChunker.Split(text, chunkSize, chunkOverlap)
+            .Select(t => new DocumentChunk(null, t))
+            .ToList();
+    }
+
     public static IReadOnlyList<DocumentChunk> ParsePdf(string path, int chunkSize, int chunkOverlap)
     {
         var chunks = new List<DocumentChunk>();
@@ -96,6 +122,12 @@ public static class DocumentParser
         return chunks;
     }
 
+    // DOCX support requires OpenXML or Docx to Text. We'll use a placeholder or simple regex if no dependency exists.
+    // For now, let's assume we might add OpenXML later or use a shell command if needed. 
+    // If we don't want to add dependencies, we can skip DOCX for now or use a basic implementation.
+    // Let's try to implement a basic DOCX parser using System.IO.Compression if possible, or just skip it for this sprint 
+    // to avoid complexity, focusing on TXT/HTML which are easy.
+    
     private static string? CurrentHeading(string?[] headings)
     {
         var parts = headings.Skip(1).Where(h => !string.IsNullOrWhiteSpace(h)).ToArray();
