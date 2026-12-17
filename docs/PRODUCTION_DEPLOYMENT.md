@@ -23,7 +23,7 @@ Best for: Small to medium deployments (< 100K documents)
     │         │
 ┌───▼───┐ ┌──▼────┐
 │  PG   │ │Ollama │
-│+pgvec│ │       │
+│+pgvec │ │       │
 └───────┘ └───────┘
 ```
 
@@ -36,27 +36,27 @@ Best for: High availability, multiple clients
          │ MCP Clients │
          └──────┬──────┘
                 │
-         ┌──────▼──────┐
+         ┌──────▼───────┐
          │ Load Balancer│
-         └──────┬──────┘
+         └──────┬───────┘
                 │
     ┌───────────┼───────────┐
     │           │           │
-┌───▼───┐ ┌───▼───┐ ┌───▼───┐
-│Server1│ │Server2│ │Server3│
-└───┬───┘ └───┬───┘ └───┬───┘
-    │         │         │
-    └─────────┴─────────┘
-              │
-         ┌────▼─────┐
-         │ PostgreSQL│
-         │ +pgvector │
+┌───▼───┐   ┌───▼───┐   ┌───▼───┐
+│Server1│   │Server2│   │Server3│
+└───┬───┘   └───┬───┘   └───┬───┘
+    │           │           │
+    └───────────┴───────────┘
+                │
+         ┌──────▼─────┐
+         │ PostgreSQL │
+         │ +pgvector  │
          └────────────┘
-              │
-         ┌────▼─────┐
-         │  Ollama  │
-         │  Cluster  │
-         └───────────┘
+                │
+         ┌──────▼─────┐
+         │  Ollama    │
+         │  Cluster   │
+         └────────────┘
 ```
 
 ## Deployment Steps

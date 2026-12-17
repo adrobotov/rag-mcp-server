@@ -7,20 +7,20 @@ This document describes the architecture of the RAG MCP Server system.
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                     AI Models / Clients                     │
-│              (Claude, GPT, Custom Agents)                    │
+│              (Claude, GPT, Custom Agents)                   │
 └───────────────────────────┬─────────────────────────────────┘
                             │ MCP Protocol (stdio)
                             │
 ┌───────────────────────────▼─────────────────────────────────┐
 │                    MCP Server (Main)                        │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │              MCP Tools (RagTools)                      │  │
-│  │  • search_knowledge_base                                │  │
-│  │  • index_path                                             │  │
-│  │  • list_documents                                           │  │
-│  │  • delete_document                                              │  │
-│  │  • prune_missing                                                   │  │
-│  └────────────────────────────────────────────────────────┘  │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │              MCP Tools (RagTools)                      │ │
+│  │  • search_knowledge_base                               │ │
+│  │  • index_path                                          │ │
+│  │  • list_documents                                      │ │
+│  │  • delete_document                                     │ │
+│  │  • prune_missing                                       │ │
+│  └────────────────────────────────────────────────────────┘ │
 └───────────────────────────┬─────────────────────────────────┘
                             │
         ┌───────────────────┼───────────────────┐
@@ -37,10 +37,10 @@ This document describes the architecture of the RAG MCP Server system.
                             │
 ┌───────────────────────────▼─────────────────────────────────┐
 │              PostgreSQL + pgvector                          │
-│  ┌────────────────────────────────────────────────────────┐  │
-│  │  Tables: documents, chunks, rag_meta                   │  │
-│  │  Indexes: HNSW (vectors), GIN (full-text)              │  │
-│  └────────────────────────────────────────────────────────┘  │
+│  ┌────────────────────────────────────────────────────────┐ │
+│  │  Tables: documents, chunks, rag_meta                   │ │
+│  │  Indexes: HNSW (vectors), GIN (full-text)              │ │
+│  └────────────────────────────────────────────────────────┘ │
 └───────────────────────────┬─────────────────────────────────┘
                             │
                     ┌───────▼────────┐
