@@ -85,6 +85,29 @@ echo "✓ Client library packed"
 echo ""
 echo "Creating release archives..."
 
+# Копирование скриптов запуска и настройки в релиз
+echo "Копирование скриптов запуска и настройки..."
+
+SCRIPTS_TO_INCLUDE=(
+    "scripts/start-server.ps1"
+    "scripts/start-server.sh"
+    "scripts/configure-server.ps1"
+    "scripts/configure-server.sh"
+    "scripts/check-dependencies.ps1"
+    "scripts/check-dependencies.sh"
+    "scripts/check-health.ps1"
+    "scripts/check-health.sh"
+    "scripts/README_LAUNCH_SCRIPTS.md"
+)
+
+for script in "${SCRIPTS_TO_INCLUDE[@]}"; do
+    if [[ -f "$script" ]]; then
+        script_name=$(basename "$script")
+        cp "$script" "$OUTPUT_DIR/$script_name"
+        echo "  ✓ $script_name"
+    fi
+done
+
 cd "$OUTPUT_DIR"
 
 for i in "${!RIDs[@]}"; do

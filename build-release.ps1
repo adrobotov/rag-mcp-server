@@ -100,6 +100,29 @@ Write-Host "✓ Client library packed" -ForegroundColor Green
 Write-Host ""
 Write-Host "Creating release archives..." -ForegroundColor Cyan
 
+# Копирование скриптов запуска и настройки в релиз
+Write-Host "Копирование скриптов запуска и настройки..." -ForegroundColor Yellow
+
+$scriptsToInclude = @(
+    "scripts/start-server.ps1",
+    "scripts/start-server.sh",
+    "scripts/configure-server.ps1",
+    "scripts/configure-server.sh",
+    "scripts/check-dependencies.ps1",
+    "scripts/check-dependencies.sh",
+    "scripts/check-health.ps1",
+    "scripts/check-health.sh",
+    "scripts/README_LAUNCH_SCRIPTS.md"
+)
+
+foreach ($script in $scriptsToInclude) {
+    if (Test-Path $script) {
+        $scriptName = Split-Path $script -Leaf
+        Copy-Item $script "$OutputDir\$scriptName" -Force
+        Write-Host "  ✓ $scriptName" -ForegroundColor Gray
+    }
+}
+
 Push-Location $OutputDir
 
 foreach ($config in $RIDs) {
