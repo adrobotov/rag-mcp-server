@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Cli/">
+    <Project Path="Cli/RagServer.Cli.csproj" />
+  </Folder>
   <Folder Name="/Core/">
     <Project Path="Core/RagServer.Core.csproj" />
   </Folder>
