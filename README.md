@@ -7,6 +7,28 @@ MCP-сервер на C# (.NET 10) для локальной базы знани
 Гибридный поиск: pgvector (HNSW) + полнотекстовый индекс PostgreSQL, объединение через
 Reciprocal Rank Fusion. Эмбеддинги считает локальный Ollama, ничего не уходит в облако.
 
+## Документация
+
+- **[Получение начала работы](docs/GETTING_STARTED.md)** - Быстрый старт и установка
+- **[Архитектура](docs/ARCHITECTURE.md)** - Архитектура системы и дизайн
+- **[Справочник API](docs/API_REFERENCE.md)** - Полная документация API
+- **[Production Deployment](docs/PRODUCTION_DEPLOYMENT.md)** - Развертывание в production
+- **[Load Testing](docs/LOAD_TESTING.md)** - Тестирование производительности
+- **[FAQ](docs/FAQ.md)** - Часто задаваемые вопросы
+- **[Глоссарий](docs/GLOSSARY.md)** - Термины и определения
+- **[Индекс документации](docs/README.md)** - Полный индекс документации
+
+### Документация проектов
+
+- **[Core Library](Core/README.md)** - Основные компоненты
+- **[MCP Server](MCPserver/README.md)** - Основной сервер
+- **[Web API](Web/README.md)** - REST API
+- **[CLI](Cli/README.md)** - Командная строка
+- **[Client Library](Client/README.md)** - .NET SDK
+- **[Tests](Tests/README.md)** - Тестирование
+- **[Benchmarks](Benchmarks/README.md)** - Бенчмарки
+- **[Samples](Samples/README.md)** - Примеры использования
+
 ## Стек
 
 | Задача | Пакет |
