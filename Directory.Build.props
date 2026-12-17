@@ -2,9 +2,10 @@
   <PropertyGroup>
     <!-- Central versioning for all projects -->
     <!-- This will be used by all projects that don't explicitly set Version -->
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>beta</VersionSuffix>
-    <Version Condition="'$(Version)' == ''">$(VersionPrefix)-$(VersionSuffix)</Version>
+    <!-- To release stable: set VersionPrefix and leave VersionSuffix empty; tag vX.Y.Z -->
+    <VersionPrefix>0.1.1</VersionPrefix>
+    <Version Condition="'$(Version)' == '' AND '$(VersionSuffix)' != ''">$(VersionPrefix)-$(VersionSuffix)</Version>
+    <Version Condition="'$(Version)' == '' AND '$(VersionSuffix)' == ''">$(VersionPrefix)</Version>
     
     <!-- Common metadata -->
     <Authors>RAG MCP Server Team</Authors>

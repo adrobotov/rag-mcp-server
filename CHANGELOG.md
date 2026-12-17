@@ -21,6 +21,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Schema migration** — documents table now includes metadata column
 - **README** — updated to reflect DOCX support and metadata filtering
 
+## [0.1.1] - 2026-12-17
+
+### Added
+- **Markdown-to-PDF automation** — `scripts/md-to-pdf.ps1` and `scripts/md-to-pdf.sh` convert all repository Markdown files to PDF via pandoc, with `--watch` mode for automatic regeneration on file changes
+- **Version tag support** — central versioning via Directory.Build.props; deployment scripts accept `-Version`/`--version`; `get-version.ps1`/`get-version.sh` extract versions from git tags; `--version` flag in MCPserver and CLI
+- **GitHub Actions reliability** — all actions pinned to v4 (Node.js 24), `continue-on-error` and `if: always()` guards against runner capacity failures
+
+### Changed
+- **Version 0.1.1** — first stable release (no longer beta)
+- **All PDF documentation regenerated** — 34 Markdown files converted to PDF with table of contents
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

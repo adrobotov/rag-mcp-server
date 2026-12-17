@@ -40,6 +40,24 @@ This directory contains scripts for deploying and installing the RAG MCP Server.
 ./scripts/get-version.sh
 ```
 
+### Generate PDF Documentation
+
+**Windows (PowerShell):**
+```powershell
+.\scripts\md-to-pdf.ps1           # Convert changed files
+.\scripts\md-to-pdf.ps1 -Force    # Convert all files
+.\scripts\md-to-pdf.ps1 -Watch    # Watch for changes
+```
+
+**Linux/macOS (Bash):**
+```bash
+./scripts/md-to-pdf.sh           # Convert changed files
+./scripts/md-to-pdf.sh --force   # Convert all files
+./scripts/md-to-pdf.sh --watch   # Watch for changes
+```
+
+Requires [pandoc](https://pandoc.org/installing.html) and a PDF engine (xelatex, wkhtmltopdf, or weasyprint).
+
 ## Available Scripts
 
 | Script | Platform | Purpose |
@@ -50,6 +68,8 @@ This directory contains scripts for deploying and installing the RAG MCP Server.
 | `install-client.sh` | Linux, macOS | Install client tools |
 | `get-version.ps1` | Windows, Linux, macOS | Get version from git tags |
 | `get-version.sh` | Linux, macOS | Get version from git tags |
+| `md-to-pdf.ps1` | Windows, Linux, macOS | Convert Markdown files to PDF (pandoc) |
+| `md-to-pdf.sh` | Linux, macOS | Convert Markdown files to PDF (pandoc) |
 | `generate-test-data.ps1` | Windows, Linux, macOS | Generate test data for load testing |
 | `load-test.ps1` | Windows, Linux, macOS | Run load tests |
 | `index-throughput-test.ps1` | Windows, Linux, macOS | Measure indexing throughput |

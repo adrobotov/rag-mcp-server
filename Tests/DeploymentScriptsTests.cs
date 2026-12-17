@@ -30,6 +30,10 @@ public class DeploymentScriptsTests
     [InlineData("deploy-server.sh")]
     [InlineData("install-client.ps1")]
     [InlineData("install-client.sh")]
+    [InlineData("get-version.ps1")]
+    [InlineData("get-version.sh")]
+    [InlineData("md-to-pdf.ps1")]
+    [InlineData("md-to-pdf.sh")]
     [InlineData("generate-test-data.ps1")]
     [InlineData("load-test.ps1")]
     [InlineData("index-throughput-test.ps1")]
@@ -170,6 +174,65 @@ public class DeploymentScriptsTests
             Assert.Contains("Quick Start", content);
             Assert.Contains("Requirements", content);
         }
+    }
+
+    [Theory]
+    [InlineData("README.md")]
+    [InlineData("CHANGELOG.md")]
+    [InlineData("CONTRIBUTING.md")]
+    [InlineData("docs/ARCHITECTURE.md")]
+    [InlineData("docs/API_REFERENCE.md")]
+    [InlineData("docs/GETTING_STARTED.md")]
+    [InlineData("docs/FAQ.md")]
+    [InlineData("docs/GLOSSARY.md")]
+    [InlineData("docs/PRODUCTION_DEPLOYMENT.md")]
+    [InlineData("docs/LOAD_TESTING.md")]
+    [InlineData("Core/README.md")]
+    [InlineData("Cli/README.md")]
+    [InlineData("Web/README.md")]
+    [InlineData("Client/README.md")]
+    [InlineData("Tests/README.md")]
+    public void MarkdownFile_HasPdfCounterpart(string relativePath)
+    {
+        var mdPath = Path.Combine(_projectRoot, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        
+        if (!File.Exists(mdPath))
+        {
+            // Skip if source markdown doesn't exist (e.g., platform-specific)
+            return;
+        }
+
+        var pdfPath = Path.ChangeExtension(mdPath, ".pdf");
+        
+        Assert.True(File.Exists(pdfPath),
+            $"PDF counterpart should exist for {relativePath}: {pdfPath}");
+        
+        // PDF should not be empty
+        var pdfInfo = new FileInfo(pdfPath);
+        Assert.True(pdfInfo.Length > 0,
+            $"PDF file should not be empty: {pdfPath}");
+    }
+
+    [Fact]
+    public void MdToPdfScripts_Exist()
+    {
+        var psScript = Path.Combine(_scriptsDirectory, "md-to-pdf.ps1");
+        var shScript = Path.Combine(_scriptsDirectory, "md-to-pdf.sh");
+        
+        Assert.True(File.Exists(psScript), "md-to-pdf.ps1 should exist");
+        Assert.True(File.Exists(shScript), "md-to-pdf.sh should exist");
+        
+        // Check PowerShell script content
+        var psContent = File.ReadAllText(psScript);
+        Assert.Contains("pandoc", psContent);
+        Assert.Contains("-Watch", psContent);
+        Assert.Contains("xelatex", psContent);
+        
+        // Check bash script content
+        var shContent = File.ReadAllText(shScript);
+        Assert.Contains("pandoc", shContent);
+        Assert.Contains("--watch", shContent);
+        Assert.Contains("xelatex", shContent);
     }
 
     private static string FindProjectRoot()
