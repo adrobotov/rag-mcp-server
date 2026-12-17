@@ -8,7 +8,7 @@
     Порт для запуска (по умолчанию 5000)
 .PARAMETER Environment
     Окружение (Development/Production)
-.PARAMETER Verbose
+.PARAMETER DetailedLogging
     Подробный вывод логов
 .EXAMPLE
     .\start-server.ps1 -Port 5000 -Environment Production
@@ -23,7 +23,7 @@ param(
     [string]$Environment = "Development",
     
     [Parameter(Mandatory=$false)]
-    [switch]$Verbose
+    [switch]$DetailedLogging
 )
 
 $ErrorActionPreference = "Stop"
@@ -74,14 +74,15 @@ Write-Host ""
 Write-Host "Запуск сервера на порту $Port..." -ForegroundColor Cyan
 Write-Host ""
 
-if ($Verbose) {
+if ($DetailedLogging) {
     $verboseFlag = "--verbosity detailed"
 } else {
     $verboseFlag = "--verbosity normal"
 }
 
 # Запуск через dotnet run
-dotnet run --project MCPserver -- $verboseFlag
+$projectRoot = Split-Path $PSScriptRoot -Parent
+dotnet run --project "$projectRoot/MCPserver.csproj" -- $verboseFlag
 
 Write-Host ""
 Write-Host "Сервер остановлен" -ForegroundColor Yellow
