@@ -109,4 +109,16 @@ public sealed class SearchIntegrationTests : IAsyncLifetime
         // Assert
         Assert.Equal(0, pruned);
     }
+
+    [Fact(Skip = "Requires Ollama and indexed data")]
+    public async Task SearchAsync_WithTagFilter_ReturnsOnlyMatchingDocuments()
+    {
+        // This test requires:
+        // 1. Ollama running for embeddings
+        // 2. Indexed documents with metadata.frontmatter.tag set
+        // 3. Real search queries
+        
+        // For now, we'll skip this test and rely on integration testing
+        await Task.CompletedTask;
+    }
 }

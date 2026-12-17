@@ -81,7 +81,8 @@ public sealed class RagDatabase : IAsyncDisposable
                 path       text NOT NULL UNIQUE,
                 file_hash  text NOT NULL,
                 doc_type   text NOT NULL,
-                indexed_at timestamptz NOT NULL DEFAULT now()
+                indexed_at timestamptz NOT NULL DEFAULT now(),
+                metadata   jsonb
             );
 
             CREATE TABLE IF NOT EXISTS chunks (

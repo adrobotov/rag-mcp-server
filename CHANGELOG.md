@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - Sprint 4: Production Hardening + Expansion
+
+### Added
+- **DOCX support** — parse Word documents via DocumentFormat.OpenXml
+- **Document metadata** — JSONB column in documents table with file stats (path, size, dates, extension, frontmatter)
+- **Search filtering** — optional filter parameter for search_knowledge_base (tag, dateFrom, dateTo, pathPrefix)
+- **Enhanced index_path description** — now documents DOCX, TXT, HTML support
+
+### Changed
+- **search_knowledge_base** — accepts optional filterJson parameter for advanced filtering
+- **Schema migration** — documents table now includes metadata column
+- **README** — updated to reflect DOCX support and metadata filtering
+
 ## [0.1.0] - 2026-12-17
 
 ### Added

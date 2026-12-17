@@ -2,12 +2,29 @@ using Microsoft.Extensions.Logging;
 using Npgsql;
 using Pgvector;
 using RagServer.Data;
+using System.Text.Json;
 
 namespace RagServer.Services;
 
 public sealed record SearchHit(string Path, string? Heading, string Content, double Score);
 
 public sealed record DocumentInfo(string Path, string DocType, int Chunks, DateTimeOffset IndexedAt);
+
+/// <summary>
+/// Filter options for search queries.
+/// </summary>
+public sealed record SearchFilter
+{
+    /// <summary>Filter by tag (looks for tag in metadata.frontmatter or metadata.tags).</summary>
+    public string? Tag { get; init; }
+    
+    /// <summary>Filter by date range (documents indexed in this range).</summary>
+    public DateTimeOffset? DateFrom { get; init; }
+    public DateTimeOffset? DateTo { get; init; }
+    
+    /// <summary>Filter by path prefix (documents under this path).</summary>
+    public string? PathPrefix { get; init; }
+}
 
 /// <summary>
 /// Hybrid retrieval: vector similarity and full-text search are merged with Reciprocal Rank Fusion.
@@ -34,26 +51,66 @@ public sealed class SearchService
         _logger = logger;
     }
 
-    public async Task<IReadOnlyList<SearchHit>> SearchAsync(string query, int limit, CancellationToken ct)
+    public async Task<IReadOnlyList<SearchHit>> SearchAsync(string query, int limit, CancellationToken ct, SearchFilter? filter = null)
     {
         await _schema.EnsureAsync(ct);
 
         var embedding = await _embeddings.EmbedQueryAsync(query, ct);
         var candidates = Math.Max(limit * 4, 20);
 
-        const string sql = """
+        // Build filter conditions
+        var filterConditions = new List<string>();
+        var filterParams = new List<object>();
+        var paramIndex = 6; // Start after the main query parameters (1-5)
+
+        if (filter?.Tag is { } tag)
+        {
+            filterConditions.Add($"(d.metadata->'frontmatter'->>'tag' = ${paramIndex} OR d.metadata->'tags' @> '[\"{tag}\"]'::jsonb)");
+            filterParams.Add(tag);
+            paramIndex++;
+        }
+
+        if (filter?.DateFrom is { } dateFrom)
+        {
+            filterConditions.Add($"d.indexed_at >= ${paramIndex}");
+            filterParams.Add(dateFrom);
+            paramIndex++;
+        }
+
+        if (filter?.DateTo is { } dateTo)
+        {
+            filterConditions.Add($"d.indexed_at <= ${paramIndex}");
+            filterParams.Add(dateTo);
+            paramIndex++;
+        }
+
+        if (filter?.PathPrefix is { } pathPrefix)
+        {
+            filterConditions.Add($"d.path LIKE ${paramIndex}");
+            filterParams.Add(pathPrefix + "%");
+            paramIndex++;
+        }
+
+        var filterClause = filterConditions.Count > 0 
+            ? " AND " + string.Join(" AND ", filterConditions) 
+            : "";
+
+        var sql = $"""
             WITH vec AS (
-                SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> $1) AS rank
-                FROM chunks
-                ORDER BY embedding <=> $1
+                SELECT c.id, ROW_NUMBER() OVER (ORDER BY c.embedding <=> $1) AS rank
+                FROM chunks c
+                JOIN documents d ON d.id = c.doc_id
+                WHERE 1=1 {filterClause}
+                ORDER BY c.embedding <=> $1
                 LIMIT $2
             ),
             fts AS (
-                SELECT id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tsv, q) DESC) AS rank
-                FROM chunks,
+                SELECT c.id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.tsv, q) DESC) AS rank
+                FROM chunks c
+                JOIN documents d ON d.id = c.doc_id,
                      (SELECT websearch_to_tsquery('russian', $3) || websearch_to_tsquery('english', $3) AS q) query
-                WHERE tsv @@ query.q
-                ORDER BY ts_rank_cd(tsv, query.q) DESC
+                WHERE c.tsv @@ query.q {filterClause}
+                ORDER BY ts_rank_cd(c.tsv, query.q) DESC
                 LIMIT $2
             ),
             fused AS (
@@ -76,6 +133,10 @@ public sealed class SearchService
         command.Parameters.AddWithValue(query);
         command.Parameters.AddWithValue(RrfK);
         command.Parameters.AddWithValue(limit);
+
+        // Add filter parameters
+        foreach (var param in filterParams)
+            command.Parameters.AddWithValue(param);
 
         var hits = new List<SearchHit>();
         await using var reader = await command.ExecuteReaderAsync(ct);

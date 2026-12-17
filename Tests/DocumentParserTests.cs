@@ -122,4 +122,16 @@ public class DocumentParserTests
         Assert.Contains("pgvector", chunks[0].Content);
         Assert.Contains("SHA256", chunks[1].Content);
     }
+
+    [Fact]
+    public void DocxHeadingsAndTextAreExtracted()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Fixtures", "sample.docx");
+        var chunks = DocumentParser.ParseDocx(path, 1000, 0);
+
+        Assert.NotEmpty(chunks);
+        // The sample has a Heading1 "Introduction" and some text
+        Assert.Contains("Introduction", chunks[0].Heading ?? "");
+        Assert.Contains("sample DOCX file", chunks[0].Content);
+    }
 }

@@ -3,7 +3,7 @@
 [![CI](https://github.com/adrobotov/rag-mcp-server/actions/workflows/ci.yml/badge.svg)](https://github.com/adrobotov/rag-mcp-server/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-MCP-сервер на C# (.NET 10) для локальной базы знаний из Markdown и PDF.
+MCP-сервер на C# (.NET 10) для локальной базы знаний из Markdown, PDF, DOCX, TXT и HTML.
 Гибридный поиск: pgvector (HNSW) + полнотекстовый индекс PostgreSQL, объединение через
 Reciprocal Rank Fusion. Эмбеддинги считает локальный Ollama, ничего не уходит в облако.
 
@@ -16,12 +16,13 @@ Reciprocal Rank Fusion. Эмбеддинги считает локальный O
 | Векторы | `Pgvector` |
 | Markdown | `Markdig` |
 | PDF | `PdfPig` |
+| DOCX | `DocumentFormat.OpenXml` |
 | Эмбеддинги | `OllamaSharp` |
 
 ## Инструменты
 
-- `search_knowledge_base(query, limit = 8)` — гибридный поиск, возвращает фрагменты с файлом и заголовком
-- `index_path(path)` — индексирует файл или папку, неизменённые файлы пропускаются по SHA256
+- `search_knowledge_base(query, limit = 8, filter?)` — гибридный поиск, возвращает фрагменты с файлом и заголовком. Опциональный фильтр: tag, dateFrom, dateTo, pathPrefix
+- `index_path(path)` — индексирует файл или папку (Markdown, PDF, DOCX, TXT, HTML), неизменённые файлы пропускаются по SHA256
 - `list_documents()` — список документов с числом фрагментов
 - `delete_document(path)` — удаляет документ и его фрагменты
 - `prune_missing()` — удаляет из базы записи, чьи файлы пропали с диска (переименования,
@@ -62,6 +63,23 @@ Reciprocal Rank Fusion. Эмбеддинги считает локальный O
 - **Rate limiting** — ограничение параллельных запросов к Ollama (3 одновременно)
 - **Пулы соединений** — настраиваемое количество соединений к PostgreSQL
 - **Автоматическая переиндексация** — опциональный FileSystemWatcher для отслеживания изменений файлов
+
+## Метаданные документов
+
+При индексации сервер автоматически извлекает и сохраняет метаданные в поле `metadata` (JSONB):
+- **path** — абсолютный путь к файлу
+- **size** — размер файла в байтах
+- **modified** — дата последнего изменения (UTC)
+- **created** — дата создания (UTC)
+- **extension** — расширение файла
+- **docType** — тип документа (md, pdf, docx, txt, html)
+- **frontmatter** — для Markdown файлов: YAML frontmatter если присутствует
+
+Метаданные доступны для фильтрации при поиске через опциональный параметр `filter` в
+`search_knowledge_base`. Поддерживаются фильтры:
+- `tag` — поиск по тегу в frontmatter
+- `dateFrom` / `dateTo` — диапазон дат индексации
+- `pathPrefix` — фильтр по префиксу пути
 
 ## Требования к PostgreSQL
 

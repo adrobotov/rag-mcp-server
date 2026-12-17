@@ -35,11 +35,13 @@ public sealed class RagTools
     }
 
     [McpServerTool(Name = "search_knowledge_base")]
-    [Description("Semantic + keyword search over the local knowledge base of Markdown and PDF files. " +
-                 "Returns the most relevant fragments together with the source file and heading, so answers can be cited.")]
+    [Description("Semantic + keyword search over the local knowledge base of Markdown, PDF, DOCX, TXT, and HTML files. " +
+                 "Returns the most relevant fragments together with the source file and heading, so answers can be cited. " +
+                 "Optionally filter by tag, date range, or path prefix.")]
     public async IAsyncEnumerable<string> SearchAsync(
         [Description("Search query in natural language")] string query,
         [Description("Maximum number of fragments to return")] int limit = 8,
+        [Description("Optional JSON filter object with fields: tag, dateFrom, dateTo, pathPrefix")] string? filterJson = null,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query))
@@ -49,7 +51,33 @@ public sealed class RagTools
         }
 
         limit = Math.Clamp(limit, 1, 50);
-        var hits = await _search.SearchAsync(query, limit, cancellationToken);
+
+        SearchFilter? filter = null;
+        if (!string.IsNullOrWhiteSpace(filterJson))
+        {
+            var parseError = false;
+            string? errorMessage = null;
+            try
+            {
+                filter = JsonSerializer.Deserialize<SearchFilter>(filterJson, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+            }
+            catch (Exception ex)
+            {
+                parseError = true;
+                errorMessage = ex.Message;
+            }
+
+            if (parseError)
+            {
+                yield return $"Error: Invalid filter JSON: {errorMessage}";
+                yield break;
+            }
+        }
+
+        var hits = await _search.SearchAsync(query, limit, cancellationToken, filter);
 
         if (hits.Count == 0)
         {
@@ -67,7 +95,7 @@ public sealed class RagTools
     }
 
     [McpServerTool(Name = "index_path")]
-    [Description("Indexes a file or a folder (Markdown and PDF) into the knowledge base. " +
+    [Description("Indexes a file or a folder (Markdown, PDF, DOCX, TXT, HTML) into the knowledge base. " +
                  "Repeated calls only re-index files whose content changed.")]
     public async Task<string> IndexPathAsync(
         [Description("Absolute path to a file or folder")] string path,

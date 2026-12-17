@@ -93,6 +93,7 @@ public sealed class IndexerService
             ".pdf" => "pdf",
             ".txt" => "txt",
             ".html" or ".htm" => "html",
+            ".docx" => "docx",
             _ => null,
         };
 
@@ -123,6 +124,10 @@ public sealed class IndexerService
         {
             chunks = DocumentParser.ParseHtml(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
         }
+        else if (docType == "docx")
+        {
+            chunks = DocumentParser.ParseDocx(file, _options.ChunkSize, _options.ChunkOverlap);
+        }
         else // pdf
         {
             chunks = DocumentParser.ParsePdf(file, _options.ChunkSize, _options.ChunkOverlap);
@@ -141,7 +146,8 @@ public sealed class IndexerService
 
         await using var transaction = await connection.BeginTransactionAsync(ct);
 
-        var docId = await UpsertDocumentAsync(connection, transaction, file, hash, docType, ct);
+        var metadata = ExtractMetadata(file, docType);
+        var docId = await UpsertDocumentAsync(connection, transaction, file, hash, docType, metadata, ct);
 
         await using (var delete = new NpgsqlCommand("DELETE FROM chunks WHERE doc_id = $1", connection, transaction))
         {
@@ -213,15 +219,17 @@ public sealed class IndexerService
         string path,
         string hash,
         string docType,
+        string metadata,
         CancellationToken ct)
     {
         const string sql = """
-            INSERT INTO documents (path, file_hash, doc_type, indexed_at)
-            VALUES ($1, $2, $3, now())
+            INSERT INTO documents (path, file_hash, doc_type, indexed_at, metadata)
+            VALUES ($1, $2, $3, now(), $4::jsonb)
             ON CONFLICT (path) DO UPDATE
                 SET file_hash = EXCLUDED.file_hash,
                     doc_type = EXCLUDED.doc_type,
-                    indexed_at = now()
+                    indexed_at = now(),
+                    metadata = EXCLUDED.metadata
             RETURNING id;
             """;
 
@@ -229,6 +237,7 @@ public sealed class IndexerService
         command.Parameters.AddWithValue(path);
         command.Parameters.AddWithValue(hash);
         command.Parameters.AddWithValue(docType);
+        command.Parameters.AddWithValue(metadata);
         return (long)(await command.ExecuteScalarAsync(ct))!;
     }
 
@@ -252,6 +261,44 @@ public sealed class IndexerService
         return Convert.ToHexStringLower(hash);
     }
 
+    private static string ExtractMetadata(string file, string docType)
+    {
+        var fileInfo = new FileInfo(file);
+        var metadata = new Dictionary<string, object>
+        {
+            ["path"] = Path.GetFullPath(file),
+            ["size"] = fileInfo.Length,
+            ["modified"] = fileInfo.LastWriteTimeUtc.ToString("O"),
+            ["created"] = fileInfo.CreationTimeUtc.ToString("O"),
+            ["extension"] = Path.GetExtension(file).ToLowerInvariant(),
+            ["docType"] = docType,
+        };
+
+        // For markdown, try to extract frontmatter if present
+        if (docType == "md")
+        {
+            try
+            {
+                var content = File.ReadAllText(file);
+                if (content.StartsWith("---"))
+                {
+                    var endIndex = content.IndexOf("---", 3);
+                    if (endIndex > 0)
+                    {
+                        var frontmatter = content.Substring(3, endIndex - 3).Trim();
+                        metadata["frontmatter"] = frontmatter;
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore frontmatter parsing errors
+            }
+        }
+
+        return System.Text.Json.JsonSerializer.Serialize(metadata);
+    }
+
     private static IReadOnlyList<string> CollectFiles(string path)
     {
         if (File.Exists(path))
@@ -265,7 +312,7 @@ public sealed class IndexerService
             .Where(f =>
             {
                 var extension = Path.GetExtension(f).ToLowerInvariant();
-                return extension is ".md" or ".markdown" or ".pdf" or ".txt" or ".html" or ".htm";
+                return extension is ".md" or ".markdown" or ".pdf" or ".txt" or ".html" or ".htm" or ".docx";
             })
             .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
             .ToList();
