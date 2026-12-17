@@ -112,6 +112,10 @@ $scriptsToInclude = @(
     "scripts/check-dependencies.sh",
     "scripts/check-health.ps1",
     "scripts/check-health.sh",
+    "scripts/install-client.ps1",
+    "scripts/install-client.sh",
+    "scripts/uninstall-client.ps1",
+    "scripts/uninstall-client.sh",
     "scripts/README_LAUNCH_SCRIPTS.md"
 )
 
