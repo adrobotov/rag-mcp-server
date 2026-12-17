@@ -17,6 +17,9 @@
   <Folder Name="/Web/">
     <Project Path="Web/RagServer.Web.csproj" />
   </Folder>
+  <Folder Name="/Gui/">
+    <Project Path="Gui/RagServer.Gui.csproj" />
+  </Folder>
   <Project Path="Benchmarks/Benchmarks.csproj" />
   <Project Path="MCPserver.csproj" />
 </Solution>

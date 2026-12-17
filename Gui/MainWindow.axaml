@@ -1,0 +1,206 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RagServer.Gui.ViewModels"
+        x:Class="RagServer.Gui.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="RAG MCP Server GUI"
+        Width="1000"
+        Height="700"
+        MinWidth="800"
+        MinHeight="600"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.DataContext>
+        <vm:MainViewModel />
+    </Window.DataContext>
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto">
+        <!-- Connection bar -->
+        <StackPanel Grid.Row="0"
+                    Orientation="Horizontal"
+                    Margin="10">
+            <TextBlock Text="Server URL:"
+                       VerticalAlignment="Center"
+                       Margin="0,0,5,0" />
+            <TextBox Text="{Binding ServerUrl}"
+                     Width="300"
+                     IsEnabled="{Binding !IsConnected}" />
+            <Button Content="Connect"
+                    Command="{Binding ConnectCommand}"
+                    Margin="5,0,0,0" />
+            <Button Content="Disconnect"
+                    Command="{Binding DisconnectCommand}"
+                    Margin="5,0,0,0" />
+            <Button Content="Cancel"
+                    Command="{Binding CancelCommand}"
+                    Margin="5,0,0,0"
+                    IsEnabled="{Binding IsBusy}" />
+        </StackPanel>
+
+        <!-- Main content -->
+        <Grid Grid.Row="1"
+              ColumnDefinitions="*,5,*,5,*"
+              Margin="10">
+            <!-- Search panel -->
+            <Border Grid.Column="0"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0"
+                                Margin="10">
+                        <TextBlock Text="Search"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,5" />
+                        <TextBox Text="{Binding SearchQuery}"
+                                 PlaceholderText="Enter search query..."
+                                 IsEnabled="{Binding IsConnected}" />
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="0,5,0,0">
+                            <TextBlock Text="Limit:"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,5,0" />
+                            <NumericUpDown Value="{Binding SearchLimit}"
+                                          Minimum="1"
+                                          Maximum="100"
+                                          Width="80"
+                                          IsEnabled="{Binding IsConnected}" />
+                            <Button Content="Search"
+                                    Command="{Binding SearchCommand}"
+                                    Margin="10,0,0,0" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal"
+                                    Margin="0,5,0,0">
+                            <TextBlock Text="Tag filter:"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,5,0" />
+                            <TextBox Text="{Binding TagFilter}"
+                                     PlaceholderText="Optional"
+                                     Width="120"
+                                     IsEnabled="{Binding IsConnected}" />
+                            <TextBlock Text="Path prefix:"
+                                       VerticalAlignment="Center"
+                                       Margin="10,0,5,0" />
+                            <TextBox Text="{Binding PathPrefixFilter}"
+                                     PlaceholderText="Optional"
+                                     Width="120"
+                                     IsEnabled="{Binding IsConnected}" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding SearchResults}"
+                             SelectedItem="{Binding SelectedResult}"
+                             Margin="10,0,10,10">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding DisplayText}"
+                                              FontWeight="Bold" />
+                                    <TextBlock Text="{Binding Path}"
+                                              Foreground="Blue"
+                                              FontSize="11" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <TextBlock Grid.Row="2"
+                              Text="{Binding ResultsHeader}"
+                              Margin="10,0,10,10"
+                              FontWeight="Bold" />
+                </Grid>
+            </Border>
+
+            <!-- Content grid splitter -->
+            <GridSplitter Grid.Column="1"
+                         Width="5"
+                         ResizeBehavior="PreviousAndNext" />
+
+            <!-- Result content -->
+            <Border Grid.Column="2"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Grid.Row="0"
+                              Text="Content"
+                              FontWeight="Bold"
+                              Margin="10" />
+                    <ScrollViewer Grid.Row="1"
+                             Margin="10,0,10,10"
+                             VerticalScrollBarVisibility="Visible"
+                             HorizontalScrollBarVisibility="Disabled">
+                        <TextBlock Text="{Binding SelectedResult.Content}"
+                                TextWrapping="Wrap" />
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <!-- Documents grid splitter -->
+            <GridSplitter Grid.Column="3"
+                         Width="5"
+                         ResizeBehavior="PreviousAndNext" />
+
+            <!-- Documents panel -->
+            <Border Grid.Column="4"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="4">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Row="0"
+                                Orientation="Horizontal"
+                                Margin="10">
+                        <TextBlock Text="Documents"
+                                  FontWeight="Bold"
+                                  VerticalAlignment="Center"
+                                  Margin="0,0,10,0" />
+                        <Button Content="Refresh"
+                                Command="{Binding RefreshDocumentsCommand}" />
+                        <Button Content="Index Current Dir"
+                                Command="{Binding IndexPathCommand}"
+                                Margin="5,0,0,0" />
+                        <Button Content="Prune Missing"
+                                Command="{Binding PruneMissingCommand}"
+                                Margin="5,0,0,0" />
+                    </StackPanel>
+
+                    <ListBox Grid.Row="1"
+                            ItemsSource="{Binding Documents}"
+                            SelectedItem="{Binding SelectedDocument}"
+                            Margin="10,0,10,10">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding DisplayText}" />
+                                    <TextBlock Text="{Binding IndexedAtText}"
+                                              Foreground="Gray"
+                                              FontSize="10" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <Button Grid.Row="2"
+                           Content="Delete Selected"
+                           Command="{Binding DeleteDocumentCommand}"
+                           HorizontalAlignment="Stretch"
+                           Margin="10,0,10,10" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Status bar -->
+        <Border Grid.Row="2"
+               Background="#F0F0F0"
+               Padding="10,5">
+            <TextBlock Text="{Binding StatusText}"
+                      VerticalAlignment="Center" />
+        </Border>
+    </Grid>
+</Window>
+
