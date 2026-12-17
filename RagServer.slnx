@@ -8,6 +8,9 @@
   <Folder Name="/Core/">
     <Project Path="Core/RagServer.Core.csproj" />
   </Folder>
+  <Folder Name="/Samples/">
+    <Project Path="Samples/RagServer.Samples.csproj" />
+  </Folder>
   <Folder Name="/Tests/">
     <Project Path="Tests/RagServer.Tests.csproj" />
   </Folder>
