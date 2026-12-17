@@ -203,6 +203,20 @@ docker run -d \
 docker-compose up -d
 ```
 
+## Метрики
+
+Сервер собирает метрики в формате OpenTelemetry, которые можно экспортировать в Prometheus:
+
+- `rag_search_requests_total` — общее количество поисковых запросов
+- `rag_search_duration_seconds` — длительность поисковых запросов (гистограмма)
+- `rag_index_requests_total` — общее количество индексаций
+- `rag_index_duration_seconds` — длительность индексации (гистограмма)
+- `rag_cache_hits_total` — попадания в кэш эмбеддингов
+- `rag_cache_misses_total` — промахи кэша эмбеддингов
+
+Метрики доступны через `System.Diagnostics.Metrics` и могут быть собраны OpenTelemetry Collector
+и экспортированы в Prometheus, Grafana или другие системы мониторинга.
+
 ## Ограничения
 
 - Сервер не генерирует ответы, только возвращает фрагменты с источниками.

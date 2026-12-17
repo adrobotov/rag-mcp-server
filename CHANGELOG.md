@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **DOCX support** — parse Word documents via DocumentFormat.OpenXml
 - **Document metadata** — JSONB column in documents table with file stats (path, size, dates, extension, frontmatter)
 - **Search filtering** — optional filter parameter for search_knowledge_base (tag, dateFrom, dateTo, pathPrefix)
+- **Prometheus metrics** — OpenTelemetry-style metrics for search, indexing, and cache operations
+- **Docker support** — multi-stage Dockerfile and docker-compose service for production deployment
 - **Enhanced index_path description** — now documents DOCX, TXT, HTML support
 
 ### Changed
