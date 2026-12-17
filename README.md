@@ -254,6 +254,28 @@ docker-compose up -d
 Метрики доступны через `System.Diagnostics.Metrics` и могут быть собраны OpenTelemetry Collector
 и экспортированы в Prometheus, Grafana или другие системы мониторинга.
 
+### Docker Image
+
+For production deployments, use the optimized Docker setup:
+
+```bash
+# Quick start with Docker Compose
+cp .env.example .env
+# Edit .env with your configuration
+docker-compose -f docker-compose.prod.yml up -d
+```
+
+See [Production Deployment Guide](docs/PRODUCTION_DEPLOYMENT.md) for detailed instructions.
+
+**Build custom image:**
+```bash
+docker build -t rag-mcp-server:latest .
+docker tag rag-mcp-server:latest your-registry/rag-mcp-server:latest
+docker push your-registry/rag-mcp-server:latest
+```
+
+The server exposes metrics via OpenTelemetry that can be scraped by Prometheus for monitoring.
+
 ## Ограничения
 
 - Сервер не генерирует ответы, только возвращает фрагменты с источниками.

@@ -1,0 +1,91 @@
+version: '3.8'
+
+# Production deployment configuration
+# Copy .env.example to .env and configure before deploying
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    container_name: rag-postgres-prod
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-rag_production}
+      POSTGRES_USER: ${POSTGRES_USER:-rag_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      # Performance tuning
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rag_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+        reservations:
+          memory: 1G
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: rag-ollama-prod
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_NUM_PARALLEL=2
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G
+
+  rag-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-server-prod
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      - RAG_PG_CONNECTION=Host=postgres;Port=5432;Database=${POSTGRES_DB:-rag_production};Username=${POSTGRES_USER:-rag_user};Password=${POSTGRES_PASSWORD}
+      - RAG_OLLAMA_URL=http://ollama:11434
+      - RAG_EMBEDDING_MODEL=${RAG_EMBEDDING_MODEL:-nomic-embed-text}
+      - RAG_NAMESPACE=${RAG_NAMESPACE:-production}
+      - RAG_PG_MAX_POOL_SIZE=${RAG_PG_MAX_POOL_SIZE:-200}
+      - RAG_PG_MIN_POOL_SIZE=${RAG_PG_MIN_POOL_SIZE:-10}
+      - RAG_MAX_CONCURRENT_EMBEDDINGS=${RAG_MAX_CONCURRENT_EMBEDDINGS:-5}
+      - RAG_CHUNK_SIZE=${RAG_CHUNK_SIZE:-1000}
+      - RAG_CHUNK_OVERLAP=${RAG_CHUNK_OVERLAP:-150}
+    volumes:
+      - ./data:/app/data:ro
+    command: ["--index", "/app/data"]
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+volumes:
+  postgres_data:
+    driver: local
+  ollama_data:
+    driver: local
+
+networks:
+  default:
+    driver: bridge
