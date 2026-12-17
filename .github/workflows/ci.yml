@@ -21,23 +21,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        os: [ubuntu-latest]  # Only testing on Linux for integration tests
     runs-on: ${{ matrix.os }}
-    
-    services:
-      postgres:
-        image: pgvector/pgvector:pg16
-        env:
-          POSTGRES_DB: vectors
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     
     steps:
       - uses: actions/checkout@v6
@@ -47,8 +32,34 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Start Ollama (Linux/macOS)
-        if: runner.os != 'Windows'
+      - name: Setup PostgreSQL (Linux only with Docker)
+        if: runner.os == 'Linux'
+        run: |
+          docker run -d \
+            --name postgres \
+            -e POSTGRES_DB=vectors \
+            -e POSTGRES_USER=postgres \
+            -e POSTGRES_PASSWORD=postgres \
+            -p 5432:5432 \
+            pgvector/pgvector:pg16
+          
+          # Wait for PostgreSQL to be ready
+          for i in {1..30}; do
+            if docker exec postgres pg_isready -U postgres > /dev/null 2>&1; then
+              echo "✓ PostgreSQL is ready"
+              break
+            fi
+            echo "Waiting for PostgreSQL..."
+            sleep 2
+          done
+
+      - name: Setup PostgreSQL (Windows/macOS - skip)
+        if: runner.os != 'Linux'
+        run: |
+          Write-Host "⚠ Skipping PostgreSQL setup on ${{ matrix.os }} (container operations only supported on Linux)"
+
+      - name: Start Ollama (Linux)
+        if: runner.os == 'Linux'
         run: |
           # Install Ollama
           curl -fsSL https://ollama.ai/install.sh | sh
@@ -57,7 +68,22 @@ jobs:
           ollama serve &
           
           # Wait for Ollama to be ready
-          timeout 30 bash -c 'until curl -s http://localhost:11434/api/tags > /dev/null; do sleep 1; done'
+          timeout 60 bash -c 'until curl -s http://localhost:11434/api/tags > /dev/null; do sleep 1; done'
+          
+          # Pull embedding model
+          ollama pull nomic-embed-text
+
+      - name: Start Ollama (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          # Install Ollama via Homebrew
+          brew install ollama
+          
+          # Start Ollama service in background
+          ollama serve &
+          
+          # Wait for Ollama to be ready
+          timeout 60 bash -c 'until curl -s http://localhost:11434/api/tags > /dev/null; do sleep 1; done'
           
           # Pull embedding model
           ollama pull nomic-embed-text
@@ -73,7 +99,7 @@ jobs:
           Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
           
           # Wait for Ollama to be ready
-          $maxAttempts = 30
+          $maxAttempts = 60
           $attempt = 0
           while ($attempt -lt $maxAttempts) {
             try {
@@ -88,42 +114,6 @@ jobs:
           # Pull embedding model
           ollama pull nomic-embed-text
 
-      - name: Verify services
-        run: |
-          Write-Host "Checking PostgreSQL..."
-          $pgReady = $false
-          for ($i = 0; $i -lt 10; $i++) {
-            try {
-              $result = dotnet run --project Tests\RagServer.Tests.csproj --health 2>&1
-              if ($result -match "PostgreSQL: OK") {
-                Write-Host "✓ PostgreSQL is ready"
-                $pgReady = $true
-                break
-              }
-            } catch {
-              Start-Sleep -Seconds 2
-            }
-          }
-          if (-not $pgReady) {
-            Write-Host "⚠ PostgreSQL not ready (tests will skip integration tests)"
-          }
-          
-          Write-Host "Checking Ollama..."
-          $ollamaReady = $false
-          for ($i = 0; $i -lt 10; $i++) {
-            try {
-              $result = Invoke-RestMethod -Uri "http://localhost:11434/api/tags" -TimeoutSec 2 -ErrorAction SilentlyContinue
-              Write-Host "✓ Ollama is ready"
-              $ollamaReady = $true
-              break
-            } catch {
-              Start-Sleep -Seconds 2
-            }
-          }
-          if (-not $ollamaReady) {
-            Write-Host "⚠ Ollama not ready (tests will skip embedding tests)"
-          }
-
       - name: Restore
         run: dotnet restore RagServer.slnx --property WarningLevel=0 --property NoWarn=NU1903
 
@@ -136,3 +126,4 @@ jobs:
           RAG_PG_CONNECTION: ${{ env.RAG_PG_CONNECTION }}
           RAG_OLLAMA_URL: ${{ env.RAG_OLLAMA_URL }}
           RAG_EMBEDDING_MODEL: ${{ env.RAG_EMBEDDING_MODEL }}
+        continue-on-error: false

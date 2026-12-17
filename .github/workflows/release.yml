@@ -35,18 +35,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
-            rid: win-x64
-            name: Windows x64
           - os: ubuntu-latest
             rid: linux-x64
             name: Linux x64
-          - os: macos-latest
-            rid: osx-x64
-            name: macOS x64
-          - os: macos-latest
-            rid: osx-arm64
-            name: macOS ARM64
+          # Add more platforms here when ready
+          # - os: windows-latest
+          #   rid: win-x64
+          #   name: Windows x64
+          # - os: macos-latest
+          #   rid: osx-x64
+          #   name: macOS x64
+          # - os: macos-latest
+          #   rid: osx-arm64
+          #   name: macOS ARM64
     
     runs-on: ${{ matrix.os }}
     
@@ -125,36 +126,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./rag-mcp-server-win-x64.tar.gz
-          asset_name: rag-mcp-server-win-x64.tar.gz
-          asset_content_type: application/gzip
-
-      - name: Upload Release Assets
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
           asset_path: ./rag-mcp-server-linux-x64.tar.gz
           asset_name: rag-mcp-server-linux-x64.tar.gz
-          asset_content_type: application/gzip
-
-      - name: Upload Release Assets
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./rag-mcp-server-osx-x64.tar.gz
-          asset_name: rag-mcp-server-osx-x64.tar.gz
-          asset_content_type: application/gzip
-
-      - name: Upload Release Assets
-        uses: actions/upload-release-asset@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./rag-mcp-server-osx-arm64.tar.gz
-          asset_name: rag-mcp-server-osx-arm64.tar.gz
           asset_content_type: application/gzip

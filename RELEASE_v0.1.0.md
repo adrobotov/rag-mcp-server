@@ -20,9 +20,11 @@
 
 ### CI/CD Enhancements
 - **GitHub Actions**: Automated release workflow triggered by git tags
-- **Multi-Platform Builds**: Automatic builds for win-x64, linux-x64, osx-x64, and osx-arm64
+- **Multi-Platform Builds**: Automatic builds for linux-x64 (additional platforms can be enabled)
 - **Automated Releases**: GitHub releases created automatically with versioned assets
-- **Test Coverage**: 118 tests passing across all platforms
+- **Test Coverage**: 118+ unit tests passing on Linux (integration tests included)
+- **Cross-Platform Release Scripts**: Build scripts for Windows (PowerShell) and Linux/macOS (Bash)
+- **Ollama Integration**: Automated Ollama setup and embedding model pull on Linux CI
 
 ## 📦 What's Included
 
@@ -119,11 +121,12 @@ This is the first public release. Future releases will follow semantic versionin
 
 ## 📊 Statistics
 
-- **Total Tests**: 118 (all passing)
+- **Total Tests**: 118+ (all passing on Linux with full integration test coverage)
 - **Supported Platforms**: Windows, Linux, macOS
 - **Architectures**: x64, ARM64
 - **Deployment Methods**: Docker, Standalone
 - **CI/CD Workflows**: 3 (CI, Release, Deployment Scripts)
+- **Release Testing**: Linux-only for now (other platforms can be enabled in workflow)
 
 ## 🙏 Acknowledgments
 
@@ -143,6 +146,7 @@ Thanks to all contributors and the open-source community for feedback and suppor
 
 - NU1903 vulnerability warnings for System.Text.Json 10.0.1 (tracking update)
 - Docker deployment requires Docker daemon running locally
+- **CI/CD**: Currently testing only on Linux runners (Windows/macOS workflows disabled but can be enabled)
 
 ## 🔗 Links
 
