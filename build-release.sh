@@ -97,6 +97,10 @@ SCRIPTS_TO_INCLUDE=(
     "scripts/check-dependencies.sh"
     "scripts/check-health.ps1"
     "scripts/check-health.sh"
+    "scripts/setup-postgresql.ps1"
+    "scripts/setup-postgresql.sh"
+    "scripts/check-postgresql.ps1"
+    "scripts/check-postgresql.sh"
     "scripts/install-client.ps1"
     "scripts/install-client.sh"
     "scripts/uninstall-client.ps1"
@@ -107,6 +111,7 @@ SCRIPTS_TO_INCLUDE=(
     "scripts/README_LAUNCH_SCRIPTS.md"
     "scripts/README_CLIENT_SCRIPTS.md"
     "scripts/README_NUGET_SCRIPTS.md"
+    "scripts/README_POSTGRESQL_SCRIPTS.md"
 )
 
 for script in "${SCRIPTS_TO_INCLUDE[@]}"; do
