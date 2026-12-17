@@ -28,8 +28,6 @@ jobs:
           fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "Version: $VERSION"
-
-  build:
     needs: get-version
     strategy:
       fail-fast: false
@@ -88,44 +86,41 @@ jobs:
   create-release:
     needs: [get-version, build]
     runs-on: ubuntu-latest
-    if: always()
     
     steps:
       - uses: actions/checkout@v4
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           path: ./artifacts
 
       - name: Create release archive
         run: |
-          cd artifacts 2>/dev/null || echo "No artifacts directory found"
           if [ -d artifacts ]; then
-            for dir in */; do
-              tar -czf "../${dir%/}.tar.gz" "$dir" 2>/dev/null || true
+            for dir in artifacts/*/; do
+              if [ -d "$dir" ]; then
+                dirname=$(basename "$dir")
+                tar -czf "${dirname}.tar.gz" -C "$dir" .
+              fi
             done
           fi
-        continue-on-error: true
 
-      - name: Create Release
-        uses: actions/create-release@v1
+      - name: Create GitHub Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        continue-on-error: true
-        with:
-          tag_name: ${{ github.ref }}
-          release_name: Release ${{ needs.get-version.outputs.version }}
-          draft: false
-          prerelease: false
+        run: |
+          gh release create "${{ github.ref }}" \
+            --title "Release ${{ needs.get-version.outputs.version }}" \
+            --notes "Automated release for version ${{ needs.get-version.outputs.version }}" \
+            --latest
 
       - name: Upload Release Assets
-        uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./rag-mcp-server-linux-x64.tar.gz
-          asset_name: rag-mcp-server-linux-x64.tar.gz
-          asset_content_type: application/gzip
+        run: |
+          for file in *.tar.gz; do
+            if [ -f "$file" ]; then
+              gh release upload "${{ github.ref }}" "$file" --clobber
+            fi
+          done
