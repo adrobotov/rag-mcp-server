@@ -61,7 +61,7 @@ public sealed class McpStdioE2ETests : IAsyncLifetime
         await SendRequestAsync(initRequest);
         
         // Read the response (this is a simplified test - real MCP requires proper handshake)
-        await Task.Delay(100); // Give server time to respond
+        await Task.Delay(100, TestContext.Current.CancellationToken); // Give server time to respond
         
         // For now, just verify the server started and didn't crash immediately
         Assert.NotNull(_serverProcess);
@@ -83,7 +83,7 @@ public sealed class McpStdioE2ETests : IAsyncLifetime
         await StartServerAsync(exePath);
 
         // Act - wait a bit and check if process is still running
-        await Task.Delay(500);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotNull(_serverProcess);
