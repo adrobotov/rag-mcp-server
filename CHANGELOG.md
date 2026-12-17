@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-17
+
+### Added
+- Мультиплатформенная сборка: поддержка 6 платформ (Windows x64/ARM64, Linux x64/ARM64, macOS x64/ARM64)
+- Скрипт `test-and-build.ps1` для Windows - тестирование и сборка релиза
+- Скрипт `test-and-build.sh` для Linux/macOS - тестирование и сборка релиза
+- Скрипт `translate-markdown.ps1` для автоматического перевода документации
+- Автоматическое определение платформы в скриптах сборки
+- Правильные архивы для каждой платформы (ZIP для Windows, tar.gz для Unix)
+- Документация на русском языке
+
+### Changed
+- `build-release.ps1` - обновлён для поддержки всех 6 платформ
+- `build-release.sh` - обновлён для поддержки всех 6 платформ
+- Улучшена обработка ошибок и валидация в скриптах сборки
+
+### Technical Details
+- Все 146 тестов проходят успешно (145 пройдено, 1 пропущен)
+- SHA256 контрольные суммы для всех артефактов
+- Манифест релиза включён
+- Client Library (NuGet package) для всех платформ
+
 ## [0.1.2] - 2026-12-17
 
 ### Fixed
@@ -80,7 +102,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-[Unreleased]: https://github.com/adrobotov/rag-mcp-server/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/adrobotov/rag-mcp-server/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/adrobotov/rag-mcp-server/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/adrobotov/rag-mcp-server/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/adrobotov/rag-mcp-server/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/adrobotov/rag-mcp-server/releases/tag/v0.1.0

@@ -33,12 +33,14 @@ if (Test-Path $OutputDir) {
 }
 New-Item -ItemType Directory -Path $OutputDir -Force | Out-Null
 
-# Build configurations
+# Build configurations - все поддерживаемые платформы
 $RIDs = @(
-    @{ RID = "win-x64"; Platform = "Windows x64" },
-    @{ RID = "linux-x64"; Platform = "Linux x64" },
-    @{ RID = "osx-x64"; Platform = "macOS x64" },
-    @{ RID = "osx-arm64"; Platform = "macOS ARM64" }
+    @{ RID = "win-x64"; Platform = "Windows x64"; ArchiveType = "zip" },
+    @{ RID = "win-arm64"; Platform = "Windows ARM64"; ArchiveType = "zip" },
+    @{ RID = "linux-x64"; Platform = "Linux x64"; ArchiveType = "tar.gz" },
+    @{ RID = "linux-arm64"; Platform = "Linux ARM64"; ArchiveType = "tar.gz" },
+    @{ RID = "osx-x64"; Platform = "macOS x64"; ArchiveType = "tar.gz" },
+    @{ RID = "osx-arm64"; Platform = "macOS ARM64"; ArchiveType = "tar.gz" }
 )
 
 # Build MCP Server for each platform
@@ -101,12 +103,23 @@ Write-Host "Creating release archives..." -ForegroundColor Cyan
 Push-Location $OutputDir
 
 foreach ($config in $RIDs) {
-    # Archive MCP Server
-    Compress-Archive -Path "mcp-server-$($config.RID)\*" -DestinationPath "rag-mcp-server-$($config.RID).zip" -Force
-    Compress-Archive -Path "cli-$($config.RID)\*" -DestinationPath "rag-mcp-cli-$($config.RID).zip" -Force
+    Write-Host "Creating archives for $($config.Platform)..." -ForegroundColor Yellow
     
-    Write-Host "✓ Created rag-mcp-server-$($config.RID).zip" -ForegroundColor Green
-    Write-Host "✓ Created rag-mcp-cli-$($config.RID).zip" -ForegroundColor Green
+    if ($config.ArchiveType -eq "zip") {
+        # Use zip for Windows
+        Compress-Archive -Path "mcp-server-$($config.RID)\*" -DestinationPath "rag-mcp-server-$($config.RID).zip" -Force
+        Compress-Archive -Path "cli-$($config.RID)\*" -DestinationPath "rag-mcp-cli-$($config.RID).zip" -Force
+        
+        Write-Host "✓ Created rag-mcp-server-$($config.RID).zip" -ForegroundColor Green
+        Write-Host "✓ Created rag-mcp-cli-$($config.RID).zip" -ForegroundColor Green
+    } else {
+        # Use tar.gz for Unix-like systems
+        tar -czf "rag-mcp-server-$($config.RID).tar.gz" "mcp-server-$($config.RID)"
+        tar -czf "rag-mcp-cli-$($config.RID).tar.gz" "cli-$($config.RID)"
+        
+        Write-Host "✓ Created rag-mcp-server-$($config.RID).tar.gz" -ForegroundColor Green
+        Write-Host "✓ Created rag-mcp-cli-$($config.RID).tar.gz" -ForegroundColor Green
+    }
 }
 
 # Create packages archive
