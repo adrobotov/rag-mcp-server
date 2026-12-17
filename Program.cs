@@ -17,6 +17,7 @@ builder.Services.AddSingleton(options);
 builder.Services.AddSingleton<RagDatabase>();
 builder.Services.AddSingleton<EmbeddingService>();
 builder.Services.AddSingleton<RagSchemaInitializer>();
+builder.Services.AddSingleton<MetricsService>();
 builder.Services.AddSingleton<IndexerService>();
 builder.Services.AddSingleton<SearchService>();
 

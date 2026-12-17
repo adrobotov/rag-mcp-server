@@ -38,17 +38,20 @@ public sealed class SearchService
     private readonly EmbeddingService _embeddings;
     private readonly RagSchemaInitializer _schema;
     private readonly ILogger<SearchService> _logger;
+    private readonly MetricsService? _metrics;
 
     public SearchService(
         RagDatabase database,
         EmbeddingService embeddings,
         RagSchemaInitializer schema,
-        ILogger<SearchService> logger)
+        ILogger<SearchService> logger,
+        MetricsService? metrics = null)
     {
         _database = database;
         _embeddings = embeddings;
         _schema = schema;
         _logger = logger;
+        _metrics = metrics;
     }
 
     public async Task<IReadOnlyList<SearchHit>> SearchAsync(string query, int limit, CancellationToken ct, SearchFilter? filter = null)
@@ -150,6 +153,10 @@ public sealed class SearchService
         }
 
         _logger.LogInformation("Query '{Query}' returned {Count} hit(s)", query, hits.Count);
+        
+        // Record metrics
+        _metrics?.RecordSearch(query, hits.Count, 0); // Duration would need stopwatch
+        
         return hits;
     }
 

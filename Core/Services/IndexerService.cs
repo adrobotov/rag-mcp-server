@@ -27,19 +27,22 @@ public sealed class IndexerService
     private readonly RagSchemaInitializer _schema;
     private readonly RagOptions _options;
     private readonly ILogger<IndexerService> _logger;
+    private readonly MetricsService? _metrics;
 
     public IndexerService(
         RagDatabase database,
         EmbeddingService embeddings,
         RagSchemaInitializer schema,
         RagOptions options,
-        ILogger<IndexerService> logger)
+        ILogger<IndexerService> logger,
+        MetricsService? metrics = null)
     {
         _database = database;
         _embeddings = embeddings;
         _schema = schema;
         _options = options;
         _logger = logger;
+        _metrics = metrics;
     }
 
     public async Task<IndexReport> IndexAsync(string path, CancellationToken ct)
@@ -78,6 +81,9 @@ public sealed class IndexerService
         _logger.LogInformation(
             "Indexing finished: {Indexed} new, {Updated} updated, {Skipped} unchanged, {Failed} failed",
             indexed, updated, skipped, errors.Count);
+
+        // Record metrics
+        _metrics?.RecordIndex(indexed + updated, 0); // Duration would need stopwatch
 
         return new IndexReport(indexed, updated, skipped, errors.Count, errors);
     }
