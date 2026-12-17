@@ -8,6 +8,14 @@ using RagServer.Services;
 
 var options = RagOptions.FromEnvironment();
 
+// Handle version flag
+if (args.Length > 0 && (args[0] == "--version" || args[0] == "-v" || args[0] == "-version"))
+{
+    var version = typeof(InteractiveCli).Assembly.GetName().Version?.ToString() ?? "0.1.0";
+    Console.WriteLine($"RAG MCP Server CLI version {version}");
+    return 0;
+}
+
 var builder = Host.CreateApplicationBuilder(args);
 
 // Configure logging to stderr

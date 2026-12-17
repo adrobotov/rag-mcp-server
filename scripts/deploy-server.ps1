@@ -7,6 +7,8 @@
     It can deploy using Docker or as a standalone .NET application.
 .PARAMETER Method
     Deployment method: Docker or Standalone
+.PARAMETER Version
+    Version tag for Docker image and deployment (e.g., v1.0.0, latest)
 .PARAMETER InstallPath
     Installation directory (default: /opt/rag-server or C:\rag-server)
 .PARAMETER ServiceName
@@ -16,14 +18,16 @@
 .PARAMETER StartService
     Start the service after deployment
 .EXAMPLE
-    .\deploy-server.ps1 -Method Docker
-    .\deploy-server.ps1 -Method Standalone -InstallPath "C:\rag-server" -ConfigureService
+    .\deploy-server.ps1 -Method Docker -Version v1.0.0
+    .\deploy-server.ps1 -Method Standalone -Version v1.0.0 -InstallPath "C:\rag-server" -ConfigureService
 #>
 
 [CmdletBinding()]
 param(
     [ValidateSet("Docker", "Standalone")]
     [string]$Method = "Docker",
+    
+    [string]$Version = "latest",
     
     [string]$InstallPath,
     
@@ -50,6 +54,7 @@ Write-Host "RAG MCP Server - Deployment Script" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Method: $Method"
+Write-Host "Version: $Version"
 Write-Host "Install Path: $InstallPath"
 Write-Host ""
 
@@ -118,7 +123,7 @@ function Deploy-Docker {
     
     # Build image
     Write-Host "Building Docker image..." -ForegroundColor Cyan
-    docker build -t rag-mcp-server:latest -f Dockerfile .
+    docker build -t "rag-mcp-server:$Version" -f Dockerfile .
     
     if ($LASTEXITCODE -ne 0) {
         Write-Host "✗ Docker build failed" -ForegroundColor Red
@@ -146,7 +151,7 @@ function Deploy-Docker {
     Write-Host ""
     Write-Host "To start the services:" -ForegroundColor Cyan
     Write-Host "  cd $InstallPath"
-    Write-Host "  docker-compose -f docker-compose.prod.yml up -d"
+    Write-Host "  RAG_MCP_VERSION=$Version docker-compose -f docker-compose.prod.yml up -d"
     Write-Host ""
 }
 

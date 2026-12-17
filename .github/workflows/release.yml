@@ -10,7 +10,27 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
 
 jobs:
+  get-version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get_version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      
+      - name: Get version from tag
+        id: get_version
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            VERSION="${GITHUB_REF#refs/tags/}"
+            VERSION="${VERSION#v}"
+          else
+            VERSION="0.1.0-beta"
+          fi
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "Version: $VERSION"
+
   build:
+    needs: get-version
     strategy:
       fail-fast: false
       matrix:
@@ -42,19 +62,19 @@ jobs:
         run: dotnet restore RagServer.slnx
 
       - name: Build
-        run: dotnet build RagServer.slnx --configuration Release --no-restore
+        run: dotnet build RagServer.slnx --configuration Release --no-restore -p:Version=${{ needs.get-version.outputs.version }}
 
       - name: Test
         run: dotnet test RagServer.slnx --configuration Release --no-build --verbosity normal --filter "FullyQualifiedName!~Integration&FullyQualifiedName!~Docker"
 
       - name: Publish MCP Server
-        run: dotnet publish MCPserver.csproj -c Release -r ${{ matrix.rid }} --self-contained -o ./publish/mcp-server-${{ matrix.rid }}
+        run: dotnet publish MCPserver.csproj -c Release -r ${{ matrix.rid }} --self-contained -p:Version=${{ needs.get-version.outputs.version }} -o ./publish/mcp-server-${{ matrix.rid }}
 
       - name: Publish CLI
-        run: dotnet publish Cli/RagServer.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained -o ./publish/cli-${{ matrix.rid }}
+        run: dotnet publish Cli/RagServer.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained -p:Version=${{ needs.get-version.outputs.version }} -o ./publish/cli-${{ matrix.rid }}
 
       - name: Pack Client Library
-        run: dotnet pack Client/RagServer.Client.csproj -c Release -o ./publish/packages
+        run: dotnet pack Client/RagServer.Client.csproj -c Release -p:Version=${{ needs.get-version.outputs.version }} -o ./publish/packages
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
@@ -64,7 +84,7 @@ jobs:
           retention-days: 30
 
   create-release:
-    needs: build
+    needs: [get-version, build]
     runs-on: ubuntu-latest
     
     steps:
@@ -88,7 +108,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ github.ref }}
-          release_name: Release ${{ github.ref }}
+          release_name: Release ${{ needs.get-version.outputs.version }}
           draft: false
           prerelease: false
 

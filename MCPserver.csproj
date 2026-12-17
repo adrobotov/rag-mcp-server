@@ -21,7 +21,7 @@
     <!-- Set recommended package metadata -->
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageId>RagKnowledgeBaseMcpServer</PackageId>
-    <PackageVersion>0.1.0-beta</PackageVersion>
+    <!-- Version inherited from Directory.Build.props -->
     <PackageTags>AI; MCP; server; stdio; rag; pgvector</PackageTags>
     <Description>RAG MCP server over local Markdown and PDF files backed by PostgreSQL + pgvector.</Description>
   </PropertyGroup>

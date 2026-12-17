@@ -7,6 +7,7 @@ set -e
 
 # Default values
 METHOD="Docker"
+VERSION="latest"
 INSTALL_PATH=""
 SERVICE_NAME="rag-server"
 CONFIGURE_SERVICE=false
@@ -34,6 +35,7 @@ Usage: $0 [OPTIONS]
 
 OPTIONS:
     --method METHOD           Deployment method: Docker or Standalone (default: Docker)
+    --version VERSION         Version tag for Docker image and deployment (e.g., v1.0.0, latest)
     --install-path PATH       Installation directory (default: /opt/rag-server)
     --service-name NAME       Service name (default: rag-server)
     --configure-service       Configure as a system service
@@ -41,8 +43,8 @@ OPTIONS:
     --help                    Show this help message
 
 EXAMPLES:
-    $0 --method Docker
-    $0 --method Standalone --install-path /opt/rag-server --configure-service
+    $0 --method Docker --version v1.0.0
+    $0 --method Standalone --version v1.0.0 --install-path /opt/rag-server --configure-service
 EOF
 }
 
@@ -52,6 +54,10 @@ parse_args() {
         case $1 in
             --method)
                 METHOD="$2"
+                shift 2
+                ;;
+            --version)
+                VERSION="$2"
                 shift 2
                 ;;
             --install-path)
@@ -148,7 +154,7 @@ deploy_docker() {
     
     # Build image
     echo -e "${CYAN}Building Docker image...${NC}"
-    docker build -t rag-mcp-server:latest -f Dockerfile .
+    docker build -t "rag-mcp-server:$VERSION" -f Dockerfile .
     
     if [[ $? -ne 0 ]]; then
         echo -e "${RED}✗ Docker build failed${NC}"
@@ -177,7 +183,7 @@ deploy_docker() {
     echo ""
     echo -e "${CYAN}To start the services:${NC}"
     echo "  cd $INSTALL_PATH"
-    echo "  docker-compose -f docker-compose.prod.yml up -d"
+    echo "  RAG_MCP_VERSION=$VERSION docker-compose -f docker-compose.prod.yml up -d"
     echo ""
 }
 
@@ -324,6 +330,7 @@ main() {
     
     print_banner
     echo "Method: $METHOD"
+    echo "Version: $VERSION"
     echo "Install Path: $INSTALL_PATH"
     echo ""
     

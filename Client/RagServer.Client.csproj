@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>RagServer.Client</RootNamespace>
     <PackageId>RagServer.Client</PackageId>
-    <Version>0.1.0</Version>
+    <!-- Version inherited from Directory.Build.props -->
     <Authors>RAG MCP Server Team</Authors>
     <Description>.NET client library for RAG MCP Server</Description>
     <PackageTags>rag;search;vector;embeddings;client</PackageTags>

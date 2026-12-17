@@ -38,7 +38,14 @@ builder.Services
     .WithStdioServerTransport()
     .WithTools<RagTools>();
 
-// Command line helpers for manual checks: --index, --search, --list, --delete, --prune, --health.
+// Command line helpers for manual checks: --index, --search, --list, --delete, --prune, --health, --version.
+if (args.Length > 0 && args[0] is "--version" or "-v" or "-version")
+{
+    var version = typeof(RagTools).Assembly.GetName().Version?.ToString() ?? "0.1.0";
+    Console.WriteLine($"RAG MCP Server version {version}");
+    return 0;
+}
+
 if (args.Length > 0 && args[0] is "--index" or "--search" or "--list" or "--delete" or "--prune" or "--health")
 {
     using var host = builder.Build();

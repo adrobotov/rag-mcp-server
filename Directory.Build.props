@@ -1,0 +1,31 @@
+<Project>
+  <PropertyGroup>
+    <!-- Central versioning for all projects -->
+    <!-- This will be used by all projects that don't explicitly set Version -->
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>beta</VersionSuffix>
+    <Version Condition="'$(Version)' == ''">$(VersionPrefix)-$(VersionSuffix)</Version>
+    
+    <!-- Common metadata -->
+    <Authors>RAG MCP Server Team</Authors>
+    <Company>RAG MCP Server</Company>
+    <Product>RAG MCP Server</Product>
+    <Copyright>Copyright © 2024</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/adrobotov/rag-mcp-server</RepositoryUrl>
+    
+    <!-- SourceLink for better debugging -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <!-- Optimize for release builds -->
+    <Optimize>true</Optimize>
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+</Project>
