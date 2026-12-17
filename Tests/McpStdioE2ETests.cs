@@ -136,44 +136,56 @@ public sealed class McpStdioE2ETests : IAsyncLifetime
     {
         // Find the MCPserver executable in the build output
         var baseDir = AppContext.BaseDirectory;
-        var config = File.ReadAllText(Path.Combine(baseDir, "..", "..", "..", "..", "MCPserver.csproj"));
         
-        // For now, assume the executable is in the same directory as the test assembly
+        // On Linux/Mac, the executable is in bin/Release/net10.0/
+        // On Windows, it's in bin/Release/net10.0/win-x64/
+        var solutionDir = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", ".."));
+        
         var exeName = "MCPserver";
         if (OperatingSystem.IsWindows())
-            exeName += ".exe";
-            
-        var exePath = Path.Combine(baseDir, exeName);
-        
-        // If not found, try to build it
-        if (!File.Exists(exePath))
         {
-            var solutionDir = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", ".."));
-            var process = Process.Start(new ProcessStartInfo
-            {
-                FileName = "dotnet",
-                Arguments = "build MCPserver.csproj -c Release",
-                WorkingDirectory = solutionDir,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            });
-            
-            process?.WaitForExit();
-            
-            if (process?.ExitCode != 0)
-            {
-                throw new InvalidOperationException("Failed to build MCPserver executable");
-            }
-            
-            exePath = Path.Combine(solutionDir, "bin", "Release", "net10.0", "win-x64", exeName);
-            if (!OperatingSystem.IsWindows())
-            {
-                exePath = Path.Combine(solutionDir, "bin", "Release", "net10.0", exeName);
-            }
+            exeName += ".exe";
+            var winPath = Path.Combine(solutionDir, "bin", "Release", "net10.0", "win-x64", exeName);
+            if (File.Exists(winPath))
+                return winPath;
         }
         
-        return exePath;
+        // Try the standard location first
+        var standardPath = Path.Combine(solutionDir, "bin", "Release", "net10.0", exeName);
+        if (File.Exists(standardPath))
+            return standardPath;
+            
+        // If not found, try to build it
+        var process = Process.Start(new ProcessStartInfo
+        {
+            FileName = "dotnet",
+            Arguments = "build MCPserver.csproj -c Release",
+            WorkingDirectory = solutionDir,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        });
+        
+        process?.WaitForExit();
+        
+        if (process?.ExitCode != 0)
+        {
+            throw new InvalidOperationException("Failed to build MCPserver executable");
+        }
+        
+        // Try again after building
+        if (OperatingSystem.IsWindows())
+        {
+            var winPath = Path.Combine(solutionDir, "bin", "Release", "net10.0", "win-x64", exeName);
+            if (File.Exists(winPath))
+                return winPath;
+        }
+        
+        standardPath = Path.Combine(solutionDir, "bin", "Release", "net10.0", exeName);
+        if (File.Exists(standardPath))
+            return standardPath;
+            
+        throw new InvalidOperationException($"MCPserver executable not found after build. Expected at: {standardPath}");
     }
 }
