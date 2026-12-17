@@ -5,5 +5,6 @@
   <Folder Name="/Tests/">
     <Project Path="Tests/RagServer.Tests.csproj" />
   </Folder>
+  <Project Path="Benchmarks/Benchmarks.csproj" />
   <Project Path="MCPserver.csproj" />
 </Solution>

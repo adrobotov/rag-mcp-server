@@ -142,3 +142,4 @@ logs/
 .data/
 .testdata/
 *.local.json
+BenchmarkDotNet.Artifacts/
