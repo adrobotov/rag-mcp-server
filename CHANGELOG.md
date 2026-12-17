@@ -21,6 +21,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Schema migration** — documents table now includes metadata column
 - **README** — updated to reflect DOCX support and metadata filtering
 
+## [0.1.2] - 2026-12-17
+
+### Added
+- **CI services** — PostgreSQL (pgvector) and Ollama now run as CI services, enabling full integration testing in CI
+- **Service readiness checks** — CI workflow verifies PostgreSQL and Ollama availability before running tests
+- **Environment variables** — RAG_PG_CONNECTION, RAG_OLLAMA_URL, RAG_EMBEDDING_MODEL set automatically in CI
+
+### Changed
+- **CI workflow** — upgraded to actions v6 (Node.js 24), suppressed NU1903 warnings
+- **McpStdioE2ETests** — now resilient in CI environments where PostgreSQL/Ollama may be unavailable
+- **Version 0.1.2** — patch release with CI improvements
+
+### Fixed
+- **CI test failures** — McpStdioE2ETests.Server_Starts_And_AcceptsConnections no longer fails when services unavailable
+- **Node.js 20 deprecation warnings** — all GitHub Actions updated to v6
+
 ## [0.1.1] - 2026-12-17
 
 ### Added

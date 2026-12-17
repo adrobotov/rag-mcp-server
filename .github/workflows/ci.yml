@@ -11,7 +11,7 @@ env:
   # See: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
   # PostgreSQL connection for tests
-  RAG_PG_CONNECTION: "Host=localhost;Port=5432;Database=vectors;Username=postgres;Password=***"
+  RAG_PG_CONNECTION: "Host=localhost;Port=5432;Database=vectors;Username=postgres;Password=postgres"
   # Ollama connection for tests
   RAG_OLLAMA_URL: "http://localhost:11434"
   RAG_EMBEDDING_MODEL: "nomic-embed-text"
@@ -30,7 +30,7 @@ jobs:
         env:
           POSTGRES_DB: vectors
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ***
+          POSTGRES_PASSWORD: postgres
         ports:
           - 5432:5432
         options: >-
