@@ -101,7 +101,12 @@ SCRIPTS_TO_INCLUDE=(
     "scripts/install-client.sh"
     "scripts/uninstall-client.ps1"
     "scripts/uninstall-client.sh"
+    "scripts/publish-nuget.ps1"
+    "scripts/install-nuget-package.ps1"
+    "scripts/install-nuget-package-locally.ps1"
     "scripts/README_LAUNCH_SCRIPTS.md"
+    "scripts/README_CLIENT_SCRIPTS.md"
+    "scripts/README_NUGET_SCRIPTS.md"
 )
 
 for script in "${SCRIPTS_TO_INCLUDE[@]}"; do
