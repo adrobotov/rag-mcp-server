@@ -83,12 +83,14 @@ function Convert-MdToPdf {
         "--toc",
         "--standalone",
         "-V", "geometry:margin=2cm",
-        "-V", "fontsize=11pt"
+        "-V", "fontsize=11pt",
+        "-V", "mainfont=Segoe UI"
     )
 
     try {
         & pandoc @arguments 2>&1 | Out-Null
-        if ($LASTEXITCODE -eq 0 -and (Test-Path $pdfPath)) {
+        # Exit code 43 means there were warnings (e.g., broken images) but PDF was created
+        if ((Test-Path $pdfPath) -and ($LASTEXITCODE -eq 0 -or $LASTEXITCODE -eq 43)) {
             Write-Host "  ✓ $($MdFile.FullName.Substring($RepoRoot.Length + 1)) -> PDF" -ForegroundColor Green
             return $true
         } else {

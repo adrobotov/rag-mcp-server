@@ -129,7 +129,8 @@ convert_file() {
         --toc \
         --standalone \
         -V geometry:margin=2cm \
-        -V fontsize=11pt 2>/dev/null; then
+        -V fontsize=11pt \
+        -V mainfont="Segoe UI" 2>/dev/null; then
         echo -e "  ${GREEN}✓ $relative -> PDF${NC}"
         return 0
     else
