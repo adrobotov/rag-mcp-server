@@ -181,6 +181,28 @@ docker-compose up -d
 
 Логи пишутся только в stderr — stdout занят протоколом MCP.
 
+### Docker Image
+
+Для production можно использовать готовый Docker image:
+
+```bash
+# Собрать image
+docker build -t rag-mcp-server:latest .
+
+# Запустить с PostgreSQL и Ollama
+docker run -d \
+  --name rag-server \
+  -e RAG_PG_CONNECTION="Host=host.docker.internal;Port=5432;Database=vectors;Username=postgres;Password=***" \
+  -e RAG_OLLAMA_URL=http://host.docker.internal:11434 \
+  rag-mcp-server:latest
+```
+
+Или используйте docker-compose (включает все зависимости):
+
+```bash
+docker-compose up -d
+```
+
 ## Ограничения
 
 - Сервер не генерирует ответы, только возвращает фрагменты с источниками.

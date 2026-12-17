@@ -36,6 +36,26 @@ services:
     #           count: all
     #           capabilities: [gpu]
 
+  rag-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+    environment:
+      - RAG_PG_CONNECTION=Host=postgres;Port=5432;Database=vectors;Username=postgres;Password=***
+      - RAG_OLLAMA_URL=http://ollama:11434
+      - RAG_EMBEDDING_MODEL=nomic-embed-text
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./data:/app/data
+    command: ["--index", "/app/data"]
+
 volumes:
   postgres_data:
   ollama_data:
