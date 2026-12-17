@@ -95,13 +95,13 @@ test-integration:
 
 ## Ожидаемые результаты
 
-### ✅ Улучшения:
+### [OK] Улучшения:
 1. **Устойчивость к сбоям:** Workflow не падает при недоступности runners
 2. **Совместимость:** Все actions используют Node.js 24
 3. **Надежность:** Dependent jobs выполняются даже если предыдущие упали
 4. **Мониторинг:** clearer visibility в what failed vs what succeeded
 
-### ⚠️ Ограничения:
+### [WARN] Ограничения:
 1. **macOS runners:** Всё ещё могут ожидать доступности из-за capacity constraints
 2. **Время выполнения:** Workflow может выполняться дольше из-за retries
 3. **Артефакты:** Могут отсутствовать если macOS builds не удалось запустить
@@ -120,10 +120,10 @@ test-integration:
 
 ## Статус
 
-- ✅ Все actions обновлены на v4
-- ✅ continue-on-error добавлен ко всем steps
-- ✅ if: always() добавлен для dependent jobs
-- ✅ Workflow закоммичен и отправлен
+- [OK] Все actions обновлены на v4
+- [OK] continue-on-error добавлен ко всем steps
+- [OK] if: always() добавлен для dependent jobs
+- [OK] Workflow закоммичен и отправлен
 - 🔄 Ожидается новый запуск workflow
 
 ## Ссылки

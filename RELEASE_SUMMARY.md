@@ -5,42 +5,42 @@
 **Tag:** v0.1.0  
 **Date:** December 17, 2026  
 **Commit:** 6264e3a  
-**Status:** ✅ Tag pushed to GitHub, workflow queued
+**Status:** [OK] Tag pushed to GitHub, workflow queued
 
 ## 📦 What Was Released
 
 ### Core Features
-- ✅ RAG MCP server with PostgreSQL + pgvector
-- ✅ Ollama integration for embeddings
-- ✅ Multi-tenant support (schema-per-namespace)
-- ✅ Hybrid search (semantic + keyword)
-- ✅ Document metadata extraction
-- ✅ Search filtering (tag, date, path)
-- ✅ Prometheus-style metrics
+- [OK] RAG MCP server with PostgreSQL + pgvector
+- [OK] Ollama integration for embeddings
+- [OK] Multi-tenant support (schema-per-namespace)
+- [OK] Hybrid search (semantic + keyword)
+- [OK] Document metadata extraction
+- [OK] Search filtering (tag, date, path)
+- [OK] Prometheus-style metrics
 
 ### Version Management
-- ✅ Central versioning via Directory.Build.props
-- ✅ Git tag-based version extraction
-- ✅ Version flags in applications (--version)
-- ✅ Version parameters in deployment scripts
+- [OK] Central versioning via Directory.Build.props
+- [OK] Git tag-based version extraction
+- [OK] Version flags in applications (--version)
+- [OK] Version parameters in deployment scripts
 
 ### Cross-Platform Support
-- ✅ Windows (PowerShell scripts)
-- ✅ Linux (Bash scripts)
-- ✅ macOS (Intel & ARM64)
-- ✅ Unified version management
+- [OK] Windows (PowerShell scripts)
+- [OK] Linux (Bash scripts)
+- [OK] macOS (Intel & ARM64)
+- [OK] Unified version management
 
 ### Deployment
-- ✅ Docker deployment support
-- ✅ Standalone .NET applications
-- ✅ System services (systemd, Windows)
-- ✅ Client installation scripts
+- [OK] Docker deployment support
+- [OK] Standalone .NET applications
+- [OK] System services (systemd, Windows)
+- [OK] Client installation scripts
 
 ### CI/CD
-- ✅ GitHub Actions workflows
-- ✅ Multi-platform builds
-- ✅ Automated releases
-- ✅ 118 tests passing
+- [OK] GitHub Actions workflows
+- [OK] Multi-platform builds
+- [OK] Automated releases
+- [OK] 118 tests passing
 
 ## 🔗 Links
 

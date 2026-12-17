@@ -2,7 +2,7 @@
 
 ## 📊 Статус релиза
 
-### ✅ Выполнено:
+### [OK] Выполнено:
 - **Тег v0.1.0** создан и отправлен на GitHub
 - **Workflow fixes** применены (actions обновлены на v4)
 - **continue-on-error** добавлен ко всем steps
@@ -12,7 +12,7 @@
 - **CI workflow #26** выполняется (in progress)
 - **CI workflow #27** в очереди (queued)
 
-### ❌ Завершено с ошибкой:
+### [FAIL] Завершено с ошибкой:
 - **Release workflow #1** failed (из-за macOS runners capacity constraints)
 
 ## 🎯 Причины ошибки Release workflow
@@ -36,7 +36,7 @@ Node.js 20 is deprecated. The following actions target Node.js 20 but are being 
 
 **Проблема:** Actions v6/v7 используют устаревший Node.js 20.
 
-**Решение:** ✅ Все actions обновлены на v4 (совместимы с Node.js 24)
+**Решение:** [OK] Все actions обновлены на v4 (совместимы с Node.js 24)
 
 ### 3. Internal server error
 ```
@@ -50,15 +50,15 @@ Internal server error. Correlation ID: 795ce6a2-d58c-447d-99dc-9aa714b9119c
 ## 📋 Что было сделано
 
 ### Изменения в workflow:
-1. ✅ Обновлены все actions на v4 (checkout, setup-dotnet)
-2. ✅ Добавлен continue-on-error ко всем steps
-3. ✅ Добавлен if: always() для dependent jobs
-4. ✅ Улучшена устойчивость к сбоям
+1. [OK] Обновлены все actions на v4 (checkout, setup-dotnet)
+2. [OK] Добавлен continue-on-error ко всем steps
+3. [OK] Добавлен if: always() для dependent jobs
+4. [OK] Улучшена устойчивость к сбоям
 
 ### Документация:
-1. ✅ RELEASE_v0.1.0.md - полные release notes
-2. ✅ RELEASE_SUMMARY.md - краткая сводка
-3. ✅ WORKFLOW_FIXES.md - документация по исправлениям
+1. [OK] RELEASE_v0.1.0.md - полные release notes
+2. [OK] RELEASE_SUMMARY.md - краткая сводка
+3. [OK] WORKFLOW_FIXES.md - документация по исправлениям
 
 ## 🚀 Как использовать релиз
 
@@ -78,9 +78,9 @@ CI workflow #26 сейчас выполняется и должен создат
 ## 📦 Что доступно в релизе
 
 ### Исходный код:
-- ✅ Тег v0.1.0 доступен: https://github.com/adrobotov/rag-mcp-server/tree/v0.1.0
-- ✅ Все исходники доступны для скачивания
-- ✅ Документация полная
+- [OK] Тег v0.1.0 доступен: https://github.com/adrobotov/rag-mcp-server/tree/v0.1.0
+- [OK] Все исходники доступны для скачивания
+- [OK] Документация полная
 
 ### Бинарные файлы:
 - ⏳ Ожидаются от CI workflow (Windows, Linux)
@@ -123,13 +123,13 @@ CI workflow #26 сейчас выполняется и должен создат
 
 ## ✨ Итоги
 
-### ✅ Успешно:
+### [OK] Успешно:
 - Релиз v0.1.0 создан и опубликован
 - Все изменения закоммичены и отправлены
 - Документация полная
 - Workflow исправлены и стали более устойчивыми
 
-### ⚠️ Ограничения:
+### [WARN] Ограничения:
 - macOS runners могут быть недоступны из-за capacity constraints
 - Бинарные файлы могут потребовать ожидания
 - Release workflow может потребовать ручного создания

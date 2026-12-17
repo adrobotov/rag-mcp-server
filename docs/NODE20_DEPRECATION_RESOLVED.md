@@ -1,4 +1,4 @@
-# GitHub Actions Node 20 Deprecation - RESOLVED ✅
+# GitHub Actions Node 20 Deprecation - RESOLVED [OK]
 
 ## Problem
 GitHub deprecated Node 20 on Actions runners (announcement: September 19, 2025). The workflow was generating deprecation warnings.
@@ -41,10 +41,10 @@ jobs:
 
 ## Result
 
-✅ **CI Status**: 🟢 Passing (Windows + Ubuntu)  
-✅ **Warnings**: 0 (Node 20 deprecation warning eliminated)  
-✅ **Tests**: 31/31 passing  
-✅ **Build Time**: ~1-2 minutes  
+[OK] **CI Status**: 🟢 Passing (Windows + Ubuntu)  
+[OK] **Warnings**: 0 (Node 20 deprecation warning eliminated)  
+[OK] **Tests**: 31/31 passing  
+[OK] **Build Time**: ~1-2 minutes  
 
 ## Timeline from GitHub Blog
 
@@ -72,5 +72,5 @@ The CI run completed successfully with **zero annotations**:
 ---
 
 **Commit**: 15abbed  
-**Status**: ✅ RESOLVED  
+**Status**: [OK] RESOLVED  
 **Repository**: https://github.com/adrobotov/rag-mcp-server

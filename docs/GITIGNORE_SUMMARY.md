@@ -3,7 +3,7 @@
 ## Overview
 The `.gitignore` file has been configured for a comprehensive .NET development environment, covering all common patterns for .NET, Visual Studio, VS Code, Rider, and various development tools.
 
-## ✅ Configured Patterns
+## [OK] Configured Patterns
 
 ### .NET Build Artifacts
 - `bin/` and `obj/` directories

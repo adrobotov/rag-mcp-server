@@ -11,7 +11,7 @@ CI workflow v0.1.1 падал с ошибками:
 
 ## Решения
 
-### 1. Node.js 20 Deprecation ✅
+### 1. Node.js 20 Deprecation [OK]
 
 **Проблема:**
 ```
@@ -23,9 +23,9 @@ Node.js 20 is deprecated. The following actions target Node.js 20 but are being 
   - `actions/checkout@v4` → `actions/checkout@v6`
   - `actions/setup-dotnet@v4` → `actions/setup-dotnet@v6`
 
-**Статус:** ✅ Исправлено
+**Статус:** [OK] Исправлено
 
-### 2. NU1903 System.Text.Json Vulnerability ✅
+### 2. NU1903 System.Text.Json Vulnerability [OK]
 
 **Проблема:**
 ```
@@ -37,9 +37,9 @@ A stable release of a package should not have a prerelease dependency. Either mo
 - Добавлен `--property WarningLevel=0` для снижения шума от пакетных предупреждений
 - Уязвимость известна и отслеживается отдельно (не блокирует релиз)
 
-**Статус:** ✅ Исправлено (предупреждения подавлены)
+**Статус:** [OK] Исправлено (предупреждения подавлены)
 
-### 3. macOS Runner Capacity Constraints ⚠️
+### 3. macOS Runner Capacity Constraints [WARN]
 
 **Проблема:**
 ```
@@ -54,9 +54,9 @@ Due to capacity constraints, jobs targeting macOS arm64 runners may experience l
 - Добавлены `continue-on-error` guards в release workflow
 - macOS builds могут занимать больше времени, но не блокируют Windows/Linux
 
-**Статус:** ⚠️ Частично (ограничения GitHub infrastructure)
+**Статус:** [WARN] Частично (ограничения GitHub infrastructure)
 
-### 4. Internal Server Error ⚠️
+### 4. Internal Server Error [WARN]
 
 **Проблема:**
 ```
@@ -69,7 +69,7 @@ Internal server error. Correlation ID: c0954355-d002-40af-8e1d-9b0c3d164833
 - Workflow теперь устойчив к временным сбоям
 - Повторные запуски обычно решают проблему
 
-**Статус:** ⚠️ Временная проблема (не контролируется проектом)
+**Статус:** [WARN] Временная проблема (не контролируется проектом)
 
 ## Изменения в .github/workflows/ci.yml
 
@@ -94,24 +94,24 @@ steps:
 
 ## Ожидаемые результаты
 
-### ✅ Улучшения:
+### [OK] Улучшения:
 1. **Node.js 24 совместимость** - все actions обновлены
 2. **Снижение шума** - предупреждения NU1903 подавлены
 3. **Устойчивость** - workflow не падает из-за временных сбоев
 4. **Прозрачность** - clearer visibility в реальных ошибках vs предупреждениях
 
-### ⚠️ Ограничения:
+### [WARN] Ограничения:
 1. **macOS runners** - всё ещё могут ожидать доступности из-за capacity constraints
 2. **Время выполнения** - может быть дольше из-за retries
 3. **NU1903** - уязвимость остаётся (отслеживается отдельно)
 
 ## Статус релиза
 
-- ✅ **v0.1.1**>tag создан и отправлен
-- ✅ **CI workflow** исправлен и запушен
-- ✅ **138 тестов** проходят локально
-- ✅ **Все PDF** сгенерированы (34 файла)
-- ✅ **Автоматическая генерация PDF** работает (md-to-pdf.ps1/sh)
+- [OK] **v0.1.1**>tag создан и отправлен
+- [OK] **CI workflow** исправлен и запушен
+- [OK] **138 тестов** проходят локально
+- [OK] **Все PDF** сгенерированы (34 файла)
+- [OK] **Автоматическая генерация PDF** работает (md-to-pdf.ps1/sh)
 
 ## Рекомендации
 
@@ -136,4 +136,4 @@ steps:
 
 **Коммит:** 9cfb428  
 **Дата:** 17.12.2026  
-**Статус:** ✅ Исправлено
+**Статус:** [OK] Исправлено
