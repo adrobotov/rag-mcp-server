@@ -1,0 +1,133 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            name: Windows x64
+          - os: ubuntu-latest
+            rid: linux-x64
+            name: Linux x64
+          - os: macos-latest
+            rid: osx-x64
+            name: macOS x64
+          - os: macos-latest
+            rid: osx-arm64
+            name: macOS ARM64
+    
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore RagServer.slnx
+
+      - name: Build
+        run: dotnet build RagServer.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test RagServer.slnx --configuration Release --no-build --verbosity normal --filter "FullyQualifiedName!~Integration&FullyQualifiedName!~Docker"
+
+      - name: Publish MCP Server
+        run: dotnet publish MCPserver.csproj -c Release -r ${{ matrix.rid }} --self-contained -o ./publish/mcp-server-${{ matrix.rid }}
+
+      - name: Publish CLI
+        run: dotnet publish Cli/RagServer.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained -o ./publish/cli-${{ matrix.rid }}
+
+      - name: Pack Client Library
+        run: dotnet pack Client/RagServer.Client.csproj -c Release -o ./publish/packages
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-mcp-server-${{ matrix.rid }}
+          path: ./publish/
+          retention-days: 30
+
+  create-release:
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+
+      - name: Create release archive
+        run: |
+          cd artifacts
+          for dir in */; do
+            tar -czf "../${dir%/}.tar.gz" "$dir"
+          done
+
+      - name: Create Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref }}
+          release_name: Release ${{ github.ref }}
+          draft: false
+          prerelease: false
+
+      - name: Upload Release Assets
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./rag-mcp-server-win-x64.tar.gz
+          asset_name: rag-mcp-server-win-x64.tar.gz
+          asset_content_type: application/gzip
+
+      - name: Upload Release Assets
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./rag-mcp-server-linux-x64.tar.gz
+          asset_name: rag-mcp-server-linux-x64.tar.gz
+          asset_content_type: application/gzip
+
+      - name: Upload Release Assets
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./rag-mcp-server-osx-x64.tar.gz
+          asset_name: rag-mcp-server-osx-x64.tar.gz
+          asset_content_type: application/gzip
+
+      - name: Upload Release Assets
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: ./rag-mcp-server-osx-arm64.tar.gz
+          asset_name: rag-mcp-server-osx-arm64.tar.gz
+          asset_content_type: application/gzip
