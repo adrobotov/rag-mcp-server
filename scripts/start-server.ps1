@@ -82,7 +82,18 @@ if ($DetailedLogging) {
 
 # Запуск через dotnet run
 $projectRoot = Split-Path $PSScriptRoot -Parent
-dotnet run --project "$projectRoot/MCPserver.csproj" -- $verboseFlag
+$projectFile = "$projectRoot/MCPserver.csproj"
+
+# Собираем и запускаем только MCPserver (не solution)
+Push-Location $projectRoot
+try {
+    dotnet build $projectFile -c Release --no-restore
+    if ($LASTEXITCODE -eq 0) {
+        dotnet run --project $projectFile --no-build -c Release -- $verboseFlag
+    }
+} finally {
+    Pop-Location
+}
 
 Write-Host ""
 Write-Host "Сервер остановлен" -ForegroundColor Yellow
