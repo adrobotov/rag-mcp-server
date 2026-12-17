@@ -28,6 +28,7 @@ public sealed class IndexerService
     private readonly RagOptions _options;
     private readonly ILogger<IndexerService> _logger;
     private readonly MetricsService? _metrics;
+    private readonly string _schemaPrefix;
 
     public IndexerService(
         RagDatabase database,
@@ -43,6 +44,7 @@ public sealed class IndexerService
         _options = options;
         _logger = logger;
         _metrics = metrics;
+        _schemaPrefix = database.SchemaPrefix();
     }
 
     public async Task<IndexReport> IndexAsync(string path, CancellationToken ct)
@@ -155,7 +157,7 @@ public sealed class IndexerService
         var metadata = ExtractMetadata(file, docType);
         var docId = await UpsertDocumentAsync(connection, transaction, file, hash, docType, metadata, ct);
 
-        await using (var delete = new NpgsqlCommand("DELETE FROM chunks WHERE doc_id = $1", connection, transaction))
+        await using (var delete = new NpgsqlCommand($"DELETE FROM {_schemaPrefix}chunks WHERE doc_id = $1", connection, transaction))
         {
             delete.Parameters.AddWithValue(docId);
             await delete.ExecuteNonQueryAsync(ct);
@@ -173,7 +175,7 @@ public sealed class IndexerService
     private static string EmbeddingText(DocumentChunk chunk)
         => string.IsNullOrWhiteSpace(chunk.Heading) ? chunk.Content : $"{chunk.Heading}\n{chunk.Content}";
 
-    private static async Task InsertChunksAsync(
+    private async Task InsertChunksAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         long docId,
@@ -186,7 +188,7 @@ public sealed class IndexerService
         {
             var batchCount = Math.Min(InsertBatchSize, chunks.Count - offset);
             var sql = new System.Text.StringBuilder(
-                "INSERT INTO chunks (doc_id, ordinal, heading, content, tsv, embedding) VALUES ");
+                $"INSERT INTO {_schemaPrefix}chunks (doc_id, ordinal, heading, content, tsv, embedding) VALUES ");
 
             await using var command = new NpgsqlCommand { Connection = connection, Transaction = transaction };
             command.Parameters.AddWithValue(docId);
@@ -219,7 +221,7 @@ public sealed class IndexerService
         }
     }
 
-    private static async Task<long> UpsertDocumentAsync(
+    private async Task<long> UpsertDocumentAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         string path,
@@ -228,8 +230,8 @@ public sealed class IndexerService
         string metadata,
         CancellationToken ct)
     {
-        const string sql = """
-            INSERT INTO documents (path, file_hash, doc_type, indexed_at, metadata)
+        var sql = $"""
+            INSERT INTO {_schemaPrefix}documents (path, file_hash, doc_type, indexed_at, metadata)
             VALUES ($1, $2, $3, now(), $4::jsonb)
             ON CONFLICT (path) DO UPDATE
                 SET file_hash = EXCLUDED.file_hash,
@@ -247,10 +249,10 @@ public sealed class IndexerService
         return (long)(await command.ExecuteScalarAsync(ct))!;
     }
 
-    private static async Task<(long Id, string Hash)?> FindDocumentAsync(
+    private async Task<(long Id, string Hash)?> FindDocumentAsync(
         NpgsqlConnection connection, string path, CancellationToken ct)
     {
-        await using var command = new NpgsqlCommand("SELECT id, file_hash FROM documents WHERE path = $1", connection);
+        await using var command = new NpgsqlCommand($"SELECT id, file_hash FROM {_schemaPrefix}documents WHERE path = $1", connection);
         command.Parameters.AddWithValue(path);
 
         await using var reader = await command.ExecuteReaderAsync(ct);

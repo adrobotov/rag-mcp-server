@@ -39,6 +39,7 @@ public sealed class SearchService
     private readonly RagSchemaInitializer _schema;
     private readonly ILogger<SearchService> _logger;
     private readonly MetricsService? _metrics;
+    private readonly string _schemaPrefix;
 
     public SearchService(
         RagDatabase database,
@@ -52,6 +53,7 @@ public sealed class SearchService
         _schema = schema;
         _logger = logger;
         _metrics = metrics;
+        _schemaPrefix = database.SchemaPrefix();
     }
 
     public async Task<IReadOnlyList<SearchHit>> SearchAsync(string query, int limit, CancellationToken ct, SearchFilter? filter = null)
@@ -101,16 +103,16 @@ public sealed class SearchService
         var sql = $"""
             WITH vec AS (
                 SELECT c.id, ROW_NUMBER() OVER (ORDER BY c.embedding <=> $1) AS rank
-                FROM chunks c
-                JOIN documents d ON d.id = c.doc_id
+                FROM {_schemaPrefix}chunks c
+                JOIN {_schemaPrefix}documents d ON d.id = c.doc_id
                 WHERE 1=1 {filterClause}
                 ORDER BY c.embedding <=> $1
                 LIMIT $2
             ),
             fts AS (
                 SELECT c.id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.tsv, q) DESC) AS rank
-                FROM chunks c
-                JOIN documents d ON d.id = c.doc_id,
+                FROM {_schemaPrefix}chunks c
+                JOIN {_schemaPrefix}documents d ON d.id = c.doc_id,
                      (SELECT websearch_to_tsquery('russian', $3) || websearch_to_tsquery('english', $3) AS q) query
                 WHERE c.tsv @@ query.q {filterClause}
                 ORDER BY ts_rank_cd(c.tsv, query.q) DESC
@@ -123,8 +125,8 @@ public sealed class SearchService
             )
             SELECT c.content, c.heading, d.path, f.score
             FROM fused f
-            JOIN chunks c ON c.id = f.id
-            JOIN documents d ON d.id = c.doc_id
+            JOIN {_schemaPrefix}chunks c ON c.id = f.id
+            JOIN {_schemaPrefix}documents d ON d.id = c.doc_id
             ORDER BY f.score DESC
             LIMIT $5;
             """;
@@ -162,10 +164,10 @@ public sealed class SearchService
 
     public async Task<IReadOnlyList<DocumentInfo>> ListDocumentsAsync(CancellationToken ct)
     {
-        const string sql = """
+        var sql = $"""
             SELECT d.path, d.doc_type, count(c.id)::int, d.indexed_at
-            FROM documents d
-            LEFT JOIN chunks c ON c.doc_id = d.id
+            FROM {_schemaPrefix}documents d
+            LEFT JOIN {_schemaPrefix}chunks c ON c.doc_id = d.id
             GROUP BY d.id, d.path, d.doc_type, d.indexed_at
             ORDER BY d.path;
             """;
@@ -197,7 +199,7 @@ public sealed class SearchService
     public async Task<bool> DeleteDocumentAsync(string path, CancellationToken ct)
     {
         await using var connection = await _database.DataSource.OpenConnectionAsync(ct);
-        await using var command = new NpgsqlCommand("DELETE FROM documents WHERE path = $1", connection);
+        await using var command = new NpgsqlCommand($"DELETE FROM {_schemaPrefix}documents WHERE path = $1", connection);
         command.Parameters.AddWithValue(Path.GetFullPath(path));
 
         try
@@ -221,7 +223,7 @@ public sealed class SearchService
         var paths = new List<string>();
         try
         {
-            await using var select = new NpgsqlCommand("SELECT path FROM documents", connection);
+            await using var select = new NpgsqlCommand($"SELECT path FROM {_schemaPrefix}documents", connection);
             await using var reader = await select.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
                 paths.Add(reader.GetString(0));
@@ -235,7 +237,7 @@ public sealed class SearchService
         if (missing.Length == 0)
             return 0;
 
-        await using var delete = new NpgsqlCommand("DELETE FROM documents WHERE path = ANY($1)", connection);
+        await using var delete = new NpgsqlCommand($"DELETE FROM {_schemaPrefix}documents WHERE path = ANY($1)", connection);
         delete.Parameters.AddWithValue(missing);
         var removed = await delete.ExecuteNonQueryAsync(ct);
 

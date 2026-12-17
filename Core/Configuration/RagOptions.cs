@@ -49,6 +49,12 @@ public sealed class RagOptions
     /// </summary>
     public int MaxConcurrentEmbeddings { get; init; } = 3;
 
+    /// <summary>
+    /// Namespace for multi-tenant isolation. Each namespace gets its own set of tables.
+    /// Default is "default" for backward compatibility.
+    /// </summary>
+    public string Namespace { get; init; } = "default";
+
     public static RagOptions FromEnvironment()
     {
         return new RagOptions
@@ -65,6 +71,7 @@ public sealed class RagOptions
             PgCommandTimeout = AppConfig.GetInt("RAG_PG_COMMAND_TIMEOUT", 30),
             WatchEnabled = string.Equals(AppConfig.Get("RAG_WATCH_ENABLED"), "true", StringComparison.OrdinalIgnoreCase),
             MaxConcurrentEmbeddings = AppConfig.GetInt("RAG_MAX_CONCURRENT_EMBEDDINGS", 3),
+            Namespace = AppConfig.Get("RAG_NAMESPACE") ?? "default",
         };
     }
 
