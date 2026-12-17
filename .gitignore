@@ -143,3 +143,8 @@ logs/
 .testdata/
 *.local.json
 BenchmarkDotNet.Artifacts/
+
+# Deployment scripts output
+deploy-log.txt
+install-log.txt
+*.deployment.log
