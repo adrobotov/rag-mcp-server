@@ -33,8 +33,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Tests\**;Core\**;Benchmarks\**;Cli\**" />
-    <None Remove="Tests\**;Benchmarks\**;Cli\**" />
+    <Compile Remove="Tests\**;Core\**;Benchmarks\**;Cli\**;Web\**" />
+    <None Remove="Tests\**;Benchmarks\**;Cli\**;Web\**" />
   </ItemGroup>
 
   <ItemGroup>
