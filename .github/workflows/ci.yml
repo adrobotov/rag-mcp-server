@@ -10,6 +10,11 @@ env:
   # migration (GitHub deprecated Node 20 on actions runners).
   # See: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # PostgreSQL connection for tests
+  RAG_PG_CONNECTION: "Host=localhost;Port=5432;Database=vectors;Username=postgres;Password=***"
+  # Ollama connection for tests
+  RAG_OLLAMA_URL: "http://localhost:11434"
+  RAG_EMBEDDING_MODEL: "nomic-embed-text"
 
 jobs:
   build-and-test:
@@ -18,6 +23,22 @@ jobs:
       matrix:
         os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: vectors
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ***
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
     steps:
       - uses: actions/checkout@v6
 
@@ -25,6 +46,83 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      - name: Start Ollama (Linux/macOS)
+        if: runner.os != 'Windows'
+        run: |
+          # Install Ollama
+          curl -fsSL https://ollama.ai/install.sh | sh
+          
+          # Start Ollama service in background
+          ollama serve &
+          
+          # Wait for Ollama to be ready
+          timeout 30 bash -c 'until curl -s http://localhost:11434/api/tags > /dev/null; do sleep 1; done'
+          
+          # Pull embedding model
+          ollama pull nomic-embed-text
+
+      - name: Start Ollama (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          # Install Ollama for Windows
+          Invoke-WebRequest -Uri "https://ollama.ai/download/OllamaSetup.exe" -OutFile "OllamaSetup.exe"
+          Start-Process -FilePath ".\OllamaSetup.exe" -ArgumentList "/SILENT" -Wait
+          
+          # Start Ollama service
+          Start-Process -FilePath "ollama" -ArgumentList "serve" -WindowStyle Hidden
+          
+          # Wait for Ollama to be ready
+          $maxAttempts = 30
+          $attempt = 0
+          while ($attempt -lt $maxAttempts) {
+            try {
+              Invoke-RestMethod -Uri "http://localhost:11434/api/tags" -TimeoutSec 2 | Out-Null
+              break
+            } catch {
+              Start-Sleep -Seconds 1
+              $attempt++
+            }
+          }
+          
+          # Pull embedding model
+          ollama pull nomic-embed-text
+
+      - name: Verify services
+        run: |
+          Write-Host "Checking PostgreSQL..."
+          $pgReady = $false
+          for ($i = 0; $i -lt 10; $i++) {
+            try {
+              $result = dotnet run --project Tests\RagServer.Tests.csproj --health 2>&1
+              if ($result -match "PostgreSQL: OK") {
+                Write-Host "✓ PostgreSQL is ready"
+                $pgReady = $true
+                break
+              }
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $pgReady) {
+            Write-Host "⚠ PostgreSQL not ready (tests will skip integration tests)"
+          }
+          
+          Write-Host "Checking Ollama..."
+          $ollamaReady = $false
+          for ($i = 0; $i -lt 10; $i++) {
+            try {
+              $result = Invoke-RestMethod -Uri "http://localhost:11434/api/tags" -TimeoutSec 2 -ErrorAction SilentlyContinue
+              Write-Host "✓ Ollama is ready"
+              $ollamaReady = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 2
+            }
+          }
+          if (-not $ollamaReady) {
+            Write-Host "⚠ Ollama not ready (tests will skip embedding tests)"
+          }
 
       - name: Restore
         run: dotnet restore RagServer.slnx --property WarningLevel=0 --property NoWarn=NU1903
@@ -34,3 +132,7 @@ jobs:
 
       - name: Test
         run: dotnet test RagServer.slnx --configuration Release --no-build --verbosity normal --filter "FullyQualifiedName!~Integration&FullyQualifiedName!~Docker" --property WarningLevel=0 --property NoWarn=NU1903
+        env:
+          RAG_PG_CONNECTION: ${{ env.RAG_PG_CONNECTION }}
+          RAG_OLLAMA_URL: ${{ env.RAG_OLLAMA_URL }}
+          RAG_EMBEDDING_MODEL: ${{ env.RAG_EMBEDDING_MODEL }}
