@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Search filtering** — optional filter parameter for search_knowledge_base (tag, dateFrom, dateTo, pathPrefix)
 - **Prometheus metrics** — OpenTelemetry-style metrics for search, indexing, and cache operations
 - **Docker support** — multi-stage Dockerfile and docker-compose service for production deployment
+- **Multi-tenant isolation** — namespace-based schema isolation (RAG_NAMESPACE env var)
 - **Enhanced index_path description** — now documents DOCX, TXT, HTML support
 
 ### Changed

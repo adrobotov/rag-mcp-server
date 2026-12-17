@@ -46,6 +46,7 @@ Reciprocal Rank Fusion. Эмбеддинги считает локальный O
 | `RAG_CHUNK_SIZE` | `1000` | Размер фрагмента в символах |
 | `RAG_CHUNK_OVERLAP` | `150` | Перекрытие фрагментов |
 | `RAG_ALLOWED_ROOTS` | — | Разрешённые директории для индексации (через `;` или `,`) |
+| `RAG_NAMESPACE` | `default` | Namespace для multi-tenant isolation |
 
 Размерность вектора определяется у модели при первом запуске и создаёт таблицы под неё.
 При смене модели на другую размерность сервер попросит переиндексировать базу.
@@ -80,6 +81,42 @@ Reciprocal Rank Fusion. Эмбеддинги считает локальный O
 - `tag` — поиск по тегу в frontmatter
 - `dateFrom` / `dateTo` — диапазон дат индексации
 - `pathPrefix` — фильтр по префиксу пути
+
+## Multi-tenant Isolation
+
+Сервер поддерживает namespace-based isolation для multi-tenant deployments. Каждый namespace
+получает собственную schema в PostgreSQL:
+
+```bash
+# Namespace "default" использует public schema (backward compatible)
+RAG_NAMESPACE=default
+
+# Namespace "tenant1" создаст schema ns_tenant1
+RAG_NAMESPACE=tenant1
+
+# Namespace "tenant2" создаст schema ns_tenant2
+RAG_NAMESPACE=tenant2
+```
+
+Каждый namespace имеет独立的:
+- `documents` table
+- `chunks` table  
+- `rag_meta` table
+- Индексы (HNSW, GIN, doc_id)
+
+Это позволяет:
+- Изолировать данные разных клиентов/organisations
+- Использовать разные embedding models для разных namespace
+- Эффективно масштабировать через partitioning
+
+**Использование:**
+```bash
+# Для клиента A
+RAG_NAMESPACE=clientA dotnet run -- --index "C:\docs\clientA"
+
+# Для клиента B
+RAG_NAMESPACE=clientB dotnet run -- --index "C:\docs\clientB"
+```
 
 ## Требования к PostgreSQL
 
