@@ -1,0 +1,228 @@
+{
+  "description": "Ground truth queries for RAG search quality evaluation",
+  "version": "1.0",
+  "documents": {
+    "postgresql_setup.md": "Установка и настройка PostgreSQL",
+    "pgvector_guide.md": "Vector search with pgvector",
+    "ollama_guide.md": "Ollama local LLM setup",
+    "rrf_algorithm.md": "Reciprocal Rank Fusion algorithm",
+    "chunking_strategies.md": "Text chunking strategies for RAG",
+    "embedding_models.md": "Embedding models comparison",
+    "docker_compose_rag.md": "Docker Compose for RAG server",
+    "mcp_protocol.md": "MCP Protocol overview",
+    "hybrid_search_rus.md": "Поиск и ранжирование в RAG",
+    "dotnet10_release.md": ".NET 10 release notes"
+  },
+  "queries": [
+    {
+      "id": 1,
+      "language": "ru",
+      "text": "Как установить PostgreSQL на Ubuntu",
+      "expected_docs": ["postgresql_setup.md"],
+      "description": "Установка PostgreSQL"
+    },
+    {
+      "id": 2,
+      "language": "ru",
+      "text": "Настройка аутентификации в PostgreSQL",
+      "expected_docs": ["postgresql_setup.md"],
+      "description": "Аутентификация PostgreSQL"
+    },
+    {
+      "id": 3,
+      "language": "ru",
+      "text": "Создание базы данных и пользователя в PostgreSQL",
+      "expected_docs": ["postgresql_setup.md"],
+      "description": "Создание БД PostgreSQL"
+    },
+    {
+      "id": 4,
+      "language": "en",
+      "text": "How to install pgvector extension",
+      "expected_docs": ["pgvector_guide.md"],
+      "description": "Установка pgvector"
+    },
+    {
+      "id": 5,
+      "language": "en",
+      "text": "Creating HNSW index for vector similarity search",
+      "expected_docs": ["pgvector_guide.md"],
+      "description": "HNSW индекс в pgvector"
+    },
+    {
+      "id": 6,
+      "language": "en",
+      "text": "Vector similarity query syntax in PostgreSQL",
+      "expected_docs": ["pgvector_guide.md"],
+      "description": "Векторный запрос PostgreSQL"
+    },
+    {
+      "id": 7,
+      "language": "ru",
+      "text": "Запуск локальных LLM моделей",
+      "expected_docs": ["ollama_guide.md"],
+      "description": "Локальные LLM через Ollama"
+    },
+    {
+      "id": 8,
+      "language": "ru",
+      "text": "Генерация эмбеддингов через API Ollama",
+      "expected_docs": ["ollama_guide.md"],
+      "description": "Эмбеддинги Ollama API"
+    },
+    {
+      "id": 9,
+      "language": "ru",
+      "text": "Настройка GPU для Ollama",
+      "expected_docs": ["ollama_guide.md"],
+      "description": "GPU настройка Ollama"
+    },
+    {
+      "id": 10,
+      "language": "en",
+      "text": "Reciprocal Rank Fusion algorithm explanation",
+      "expected_docs": ["rrf_algorithm.md"],
+      "description": "RRF алгоритм"
+    },
+    {
+      "id": 11,
+      "language": "en",
+      "text": "Combining multiple search results ranking",
+      "expected_docs": ["rrf_algorithm.md"],
+      "description": "Объединение результатов поиска"
+    },
+    {
+      "id": 12,
+      "language": "en",
+      "text": "RRF constant k parameter tuning",
+      "expected_docs": ["rrf_algorithm.md"],
+      "description": "Настройка RRF k"
+    },
+    {
+      "id": 13,
+      "language": "ru",
+      "text": "Стратегии разбиения текста для RAG",
+      "expected_docs": ["chunking_strategies.md"],
+      "description": "Разбиение текста RAG"
+    },
+    {
+      "id": 14,
+      "language": "ru",
+      "text": "Размер чанка для русского и английского текста",
+      "expected_docs": ["chunking_strategies.md"],
+      "description": "Размер чанков языки"
+    },
+    {
+      "id": 15,
+      "language": "en",
+      "text": "Heading-aware chunking vs fixed-size chunking",
+      "expected_docs": ["chunking_strategies.md"],
+      "description": "Типы чанкинга"
+    },
+    {
+      "id": 16,
+      "language": "ru",
+      "text": "Сравнение моделей эмбеддингов",
+      "expected_docs": ["embedding_models.md"],
+      "description": "Сравнение эмбеддингов"
+    },
+    {
+      "id": 17,
+      "language": "ru",
+      "text": "Модель nomic-embed-text характеристики",
+      "expected_docs": ["embedding_models.md"],
+      "description": "nomic-embed-text"
+    },
+    {
+      "id": 18,
+      "language": "en",
+      "text": "bge-m3 vs nomic-embed-text benchmark results",
+      "expected_docs": ["embedding_models.md"],
+      "description": "Сравнение bge-m3 и nomic"
+    },
+    {
+      "id": 19,
+      "language": "ru",
+      "text": "Docker Compose для запуска RAG сервера",
+      "expected_docs": ["docker_compose_rag.md"],
+      "description": "Docker Compose RAG"
+    },
+    {
+      "id": 20,
+      "language": "ru",
+      "text": "Ограничения ресурсов в продакшене",
+      "expected_docs": ["docker_compose_rag.md"],
+      "description": "Production Docker limits"
+    },
+    {
+      "id": 21,
+      "language": "en",
+      "text": "MCP Protocol tool definitions",
+      "expected_docs": ["mcp_protocol.md"],
+      "description": "MCP tools"
+    },
+    {
+      "id": 22,
+      "language": "en",
+      "text": "RagServer MCP tools list",
+      "expected_docs": ["mcp_protocol.md"],
+      "description": "RagServer tools"
+    },
+    {
+      "id": 23,
+      "language": "ru",
+      "text": "Гибридный поиск векторный и полнотекстовый",
+      "expected_docs": ["hybrid_search_rus.md"],
+      "description": "Гибридный поиск"
+    },
+    {
+      "id": 24,
+      "language": "ru",
+      "text": "Индекс HNSW параметры m и ef_construction",
+      "expected_docs": ["hybrid_search_rus.md"],
+      "description": "HNSW параметры"
+    },
+    {
+      "id": 25,
+      "language": "ru",
+      "text": "GIN индекс для полнотекстового поиска",
+      "expected_docs": ["hybrid_search_rus.md"],
+      "description": "GIN индекс"
+    },
+    {
+      "id": 26,
+      "language": "en",
+      "text": ".NET 10 System.Text.Json performance improvements",
+      "expected_docs": ["dotnet10_release.md"],
+      "description": ".NET 10 JSON"
+    },
+    {
+      "id": 27,
+      "language": "en",
+      "text": "Native AOT improvements in .NET 10",
+      "expected_docs": ["dotnet10_release.md"],
+      "description": ".NET 10 AOT"
+    },
+    {
+      "id": 28,
+      "language": "ru",
+      "text": "PostgreSQL и векторный поиск вместе",
+      "expected_docs": ["postgresql_setup.md", "pgvector_guide.md"],
+      "description": "PostgreSQL + vector search"
+    },
+    {
+      "id": 29,
+      "language": "en",
+      "text": "Ollama REST API for text generation",
+      "expected_docs": ["ollama_guide.md"],
+      "description": "Ollama API generate"
+    },
+    {
+      "id": 30,
+      "language": "en",
+      "text": "Multilingual embedding models benchmarks",
+      "expected_docs": ["embedding_models.md"],
+      "description": "Multilingual benchmarks"
+    }
+  ]
+}

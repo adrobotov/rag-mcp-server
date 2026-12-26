@@ -11,4 +11,15 @@
   <ItemGroup>
     <ProjectReference Include="..\Core\RagServer.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\testdata\benchmarks\*.md">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>testdata\benchmarks\%(Filename)%(Extension)</Link>
+    </None>
+    <None Include="..\testdata\benchmarks\ground_truth.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Link>testdata\benchmarks\%(Filename)%(Extension)</Link>
+    </None>
+  </ItemGroup>
 </Project>

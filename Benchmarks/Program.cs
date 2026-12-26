@@ -1,5 +1,6 @@
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Running;
+using RagServer.Benchmarks;
 using RagServer.Services;
 
 namespace RagServer.Benchmarks;
@@ -79,10 +80,68 @@ public class CoreBenchmarks
     }
 }
 
+/// <summary>
+/// Search quality benchmark runner.
+/// Requires a running RagServer instance and ground truth data.
+/// </summary>
+public class SearchQualityRunner
+{
+    public static async Task<int> Main(string[] args)
+    {
+        var baseUrl = args.Length > 0 ? args[0] : "http://localhost:8080";
+        var apiKey = args.Length > 1 ? args[1] : "";
+        var groundTruthPath = args.Length > 2 ? args[2] : 
+            Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "..", "..", 
+                         "testdata", "benchmarks", "ground_truth.json");
+
+        Console.WriteLine($"Search Quality Benchmark");
+        Console.WriteLine($"========================");
+        Console.WriteLine($"Server: {baseUrl}");
+        Console.WriteLine($"Ground truth: {groundTruthPath}");
+        Console.WriteLine();
+
+        try
+        {
+            var benchmark = new SearchQualityBenchmark(baseUrl, apiKey, groundTruthPath);
+            var metrics = await benchmark.RunAsync(k: 10);
+
+            Console.WriteLine("Results (k=10):");
+            Console.WriteLine($"  {metrics}");
+            Console.WriteLine();
+            Console.WriteLine($"  Recall@10: fraction of relevant docs found in top-10");
+            Console.WriteLine($"  MRR: mean reciprocal rank of first relevant doc");
+            Console.WriteLine($"  MAP: mean average precision");
+            Console.WriteLine($"  p95 latency: 95th percentile search time");
+
+            // Run with different chunk sizes for comparison
+            Console.WriteLine();
+            Console.WriteLine("Chunk size comparison:");
+            Console.WriteLine("  Note: Chunk size is configured on the server side.");
+            Console.WriteLine("  Run the server with different RAG_CHUNK_SIZE env vars to compare.");
+
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            if (ex.InnerException != null)
+                Console.Error.WriteLine($"  Inner: {ex.InnerException.Message}");
+            return 1;
+        }
+    }
+}
+
 public class Program
 {
     public static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--quality")
+        {
+            // Run search quality benchmark
+            Environment.Exit(SearchQualityRunner.Main(args.Skip(1).ToArray()).Result);
+            return;
+        }
+
         if (args.Length > 0 && args[0] == "--quick")
         {
             // Quick smoke test
