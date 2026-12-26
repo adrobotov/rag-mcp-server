@@ -88,12 +88,14 @@ public class SearchQualityBenchmark
     public async Task<(List<SearchResult>, double)> SearchAsync(string query, int k = 10)
     {
         _httpClient.DefaultRequestHeaders.Clear();
-        _httpClient.DefaultRequestHeaders.Add("X-Rag-Api-Key", _apiKey);
+        if (!string.IsNullOrEmpty(_apiKey))
+            _httpClient.DefaultRequestHeaders.Add("X-Rag-Api-Key", _apiKey);
 
+        var encodedQuery = Uri.EscapeDataString(query);
+        var url = $"/api/search?query={encodedQuery}&limit={k}";
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
-        var results = await _httpClient.GetFromJsonAsync<SearchResponse>(
-            $"/api/search/{Uri.EscapeDataString(query)}?k={k}");
+        var results = await _httpClient.GetFromJsonAsync<SearchResponse>(url);
 
         stopwatch.Stop();
 
@@ -108,8 +110,10 @@ public class SearchQualityBenchmark
     {
         if (expectedDocs.Count == 0) return 1.0;
 
-        var topK = results.Take(k).Select(r => r.DocumentId).ToHashSet();
-        var relevantFound = expectedDocs.Count(d => topK.Contains(d));
+        // Normalize expected docs to use forward slashes for comparison
+        var expectedSet = expectedDocs.Select(d => d.Replace('\\', '/')).ToHashSet();
+        var topK = results.Take(k).Select(r => r.DocumentId.Replace('\\', '/')).ToHashSet();
+        var relevantFound = expectedDocs.Count(d => topK.Contains(d.Replace('\\', '/')));
         return relevantFound / (double)expectedDocs.Count;
     }
 
@@ -118,10 +122,10 @@ public class SearchQualityBenchmark
     /// </summary>
     private static double ComputeReciprocalRank(List<SearchResult> results, List<string> expectedDocs)
     {
-        var expectedSet = expectedDocs.ToHashSet();
+        var expectedSet = expectedDocs.Select(d => d.Replace('\\', '/')).ToHashSet();
         for (var i = 0; i < results.Count; i++)
         {
-            if (expectedSet.Contains(results[i].DocumentId))
+            if (expectedSet.Contains(results[i].DocumentId.Replace('\\', '/')))
                 return 1.0 / (i + 1);
         }
         return 0.0;
@@ -132,7 +136,7 @@ public class SearchQualityBenchmark
     /// </summary>
     private static double ComputeAveragePrecision(List<SearchResult> results, List<string> expectedDocs)
     {
-        var expectedSet = expectedDocs.ToHashSet();
+        var expectedSet = expectedDocs.Select(d => d.Replace('\\', '/')).ToHashSet();
         if (expectedSet.Count == 0) return 1.0;
 
         var hits = 0;
@@ -140,7 +144,7 @@ public class SearchQualityBenchmark
 
         for (var i = 0; i < results.Count; i++)
         {
-            if (expectedSet.Contains(results[i].DocumentId))
+            if (expectedSet.Contains(results[i].DocumentId.Replace('\\', '/')))
             {
                 hits++;
                 sumPrecision += hits / (double)(i + 1);
@@ -179,7 +183,7 @@ public class SearchResponse
 
 public class SearchResult
 {
-    [JsonPropertyName("documentId")]
+    [JsonPropertyName("path")]
     public string DocumentId { get; set; } = "";
 
     [JsonPropertyName("score")]
