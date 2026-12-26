@@ -4,9 +4,9 @@
         x:Class="RagServer.Gui.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="RAG MCP Server GUI"
-        Width="1000"
+        Width="1400"
         Height="700"
-        MinWidth="800"
+        MinWidth="1200"
         MinHeight="600"
         WindowStartupLocation="CenterScreen">
 
@@ -22,72 +22,83 @@
         <!-- Connection bar -->
         <StackPanel Grid.Row="0"
                     Orientation="Horizontal"
-                    Margin="10">
-            <TextBlock Text="Server URL:"
+                    Margin="10,10,10,5"
+                    VerticalAlignment="Center">
+            <TextBlock Text="URL сервера:"
                        VerticalAlignment="Center"
-                       Margin="0,0,5,0" />
+                       Margin="0,0,8,0" />
             <TextBox Text="{Binding ServerUrl}"
                      Width="300"
+                     VerticalAlignment="Center"
                      IsEnabled="{Binding !IsConnected}" />
-            <Button Content="Connect"
+            <Button Content="Подключить"
                     Command="{Binding ConnectCommand}"
-                    Margin="5,0,0,0" />
-            <Button Content="Disconnect"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center" />
+            <Button Content="Отключить"
                     Command="{Binding DisconnectCommand}"
-                    Margin="5,0,0,0" />
-            <Button Content="Cancel"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center" />
+            <Button Content="Отмена"
                     Command="{Binding CancelCommand}"
-                    Margin="5,0,0,0"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
                     IsEnabled="{Binding IsBusy}" />
         </StackPanel>
 
         <!-- Main content -->
         <Grid Grid.Row="1"
               ColumnDefinitions="*,5,*,5,*"
-              Margin="10">
+              Margin="10,0,10,0">
             <!-- Search panel -->
             <Border Grid.Column="0"
                     BorderBrush="Gray"
                     BorderThickness="1"
-                    CornerRadius="4">
+                    CornerRadius="4"
+                    MinWidth="350">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <StackPanel Grid.Row="0"
-                                Margin="10">
-                        <TextBlock Text="Search"
+                                Margin="12,12,12,8">
+                        <TextBlock Text="Поиск"
                                    FontWeight="Bold"
-                                   Margin="0,0,0,5" />
+                                   Margin="0,0,0,8" />
                         <TextBox Text="{Binding SearchQuery}"
-                                 PlaceholderText="Enter search query..."
+                                 PlaceholderText="Введите запрос..."
+                                 Margin="0,0,0,8"
                                  IsEnabled="{Binding IsConnected}" />
                         <StackPanel Orientation="Horizontal"
-                                    Margin="0,5,0,0">
-                            <TextBlock Text="Limit:"
+                                    Margin="0,0,0,8">
+                            <TextBlock Text="Лимит:"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,5,0" />
+                                       Margin="0,0,8,0" />
                             <NumericUpDown Value="{Binding SearchLimit}"
                                           Minimum="1"
                                           Maximum="100"
-                                          Width="80"
+                                          Width="120"
+                                          VerticalAlignment="Center"
                                           IsEnabled="{Binding IsConnected}" />
-                            <Button Content="Search"
+                            <Button Content="Найти"
                                     Command="{Binding SearchCommand}"
-                                    Margin="10,0,0,0" />
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal"
-                                    Margin="0,5,0,0">
-                            <TextBlock Text="Tag filter:"
+                                    Margin="0,0,0,0">
+                            <TextBlock Text="Фильтр по тегу:"
                                        VerticalAlignment="Center"
-                                       Margin="0,0,5,0" />
+                                       Margin="0,0,8,0" />
                             <TextBox Text="{Binding TagFilter}"
-                                     PlaceholderText="Optional"
+                                     PlaceholderText="Опционально"
                                      Width="120"
+                                     VerticalAlignment="Center"
                                      IsEnabled="{Binding IsConnected}" />
-                            <TextBlock Text="Path prefix:"
+                            <TextBlock Text="Префикс пути:"
                                        VerticalAlignment="Center"
-                                       Margin="10,0,5,0" />
+                                       Margin="12,0,8,0" />
                             <TextBox Text="{Binding PathPrefixFilter}"
-                                     PlaceholderText="Optional"
+                                     PlaceholderText="Опционально"
                                      Width="120"
+                                     VerticalAlignment="Center"
                                      IsEnabled="{Binding IsConnected}" />
                         </StackPanel>
                     </StackPanel>
@@ -95,7 +106,7 @@
                     <ListBox Grid.Row="1"
                              ItemsSource="{Binding SearchResults}"
                              SelectedItem="{Binding SelectedResult}"
-                             Margin="10,0,10,10">
+                             Margin="12,0,12,8">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
@@ -111,7 +122,7 @@
 
                     <TextBlock Grid.Row="2"
                               Text="{Binding ResultsHeader}"
-                              Margin="10,0,10,10"
+                              Margin="12,0,12,12"
                               FontWeight="Bold" />
                 </Grid>
             </Border>
@@ -125,14 +136,15 @@
             <Border Grid.Column="2"
                     BorderBrush="Gray"
                     BorderThickness="1"
-                    CornerRadius="4">
+                    CornerRadius="4"
+                    MinWidth="350">
                 <Grid RowDefinitions="Auto,*">
                     <TextBlock Grid.Row="0"
-                              Text="Content"
+                              Text="Содержимое"
                               FontWeight="Bold"
-                              Margin="10" />
+                              Margin="12,12,12,8" />
                     <ScrollViewer Grid.Row="1"
-                             Margin="10,0,10,10"
+                             Margin="12,0,12,12"
                              VerticalScrollBarVisibility="Visible"
                              HorizontalScrollBarVisibility="Disabled">
                         <TextBlock Text="{Binding SelectedResult.Content}"
@@ -150,29 +162,34 @@
             <Border Grid.Column="4"
                     BorderBrush="Gray"
                     BorderThickness="1"
-                    CornerRadius="4">
+                    CornerRadius="4"
+                    MinWidth="350">
                 <Grid RowDefinitions="Auto,*,Auto">
                     <StackPanel Grid.Row="0"
                                 Orientation="Horizontal"
-                                Margin="10">
-                        <TextBlock Text="Documents"
+                                Margin="12,12,12,8"
+                                VerticalAlignment="Center">
+                        <TextBlock Text="Документы"
                                   FontWeight="Bold"
                                   VerticalAlignment="Center"
-                                  Margin="0,0,10,0" />
-                        <Button Content="Refresh"
-                                Command="{Binding RefreshDocumentsCommand}" />
-                        <Button Content="Index Current Dir"
+                                  Margin="0,0,12,0" />
+                        <Button Content="Обновить"
+                                Command="{Binding RefreshDocumentsCommand}"
+                                VerticalAlignment="Center" />
+                        <Button Content="Индексировать текущую директорию"
                                 Command="{Binding IndexPathCommand}"
-                                Margin="5,0,0,0" />
-                        <Button Content="Prune Missing"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center" />
+                        <Button Content="Очистить отсутствующие"
                                 Command="{Binding PruneMissingCommand}"
-                                Margin="5,0,0,0" />
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Center" />
                     </StackPanel>
 
                     <ListBox Grid.Row="1"
                             ItemsSource="{Binding Documents}"
                             SelectedItem="{Binding SelectedDocument}"
-                            Margin="10,0,10,10">
+                            Margin="12,0,12,8">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel>
@@ -186,10 +203,10 @@
                     </ListBox>
 
                     <Button Grid.Row="2"
-                           Content="Delete Selected"
+                           Content="Удалить выбранный"
                            Command="{Binding DeleteDocumentCommand}"
                            HorizontalAlignment="Stretch"
-                           Margin="10,0,10,10" />
+                           Margin="12,0,12,12" />
                 </Grid>
             </Border>
         </Grid>
@@ -197,7 +214,8 @@
         <!-- Status bar -->
         <Border Grid.Row="2"
                Background="#F0F0F0"
-               Padding="10,5">
+               Padding="12,6"
+               Margin="0,0,0,0">
             <TextBlock Text="{Binding StatusText}"
                       VerticalAlignment="Center" />
         </Border>

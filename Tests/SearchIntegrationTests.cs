@@ -110,15 +110,46 @@ public sealed class SearchIntegrationTests : IAsyncLifetime
         Assert.Equal(0, pruned);
     }
 
-    [Fact(Skip = "Requires Ollama and indexed data")]
-    public async Task SearchAsync_WithTagFilter_ReturnsOnlyMatchingDocuments()
+    [Fact]
+    public async Task IndexAndSearch_ReflectsUpdatedDocument()
     {
-        // This test requires:
-        // 1. Ollama running for embeddings
-        // 2. Indexed documents with metadata.frontmatter.tag set
-        // 3. Real search queries
-        
-        // For now, we'll skip this test and rely on integration testing
-        await Task.CompletedTask;
+        var ct = TestContext.Current.CancellationToken;
+        var environment = RagOptions.FromEnvironment();
+        var options = new RagOptions
+        {
+            ConnectionString = _postgres.GetConnectionString(),
+            OllamaUrl = environment.OllamaUrl,
+            EmbeddingModel = environment.EmbeddingModel,
+            Namespace = "smoke",
+        };
+        await using var database = new RagDatabase(options);
+        using var embeddings = new EmbeddingService(options, Microsoft.Extensions.Logging.Abstractions.NullLogger<EmbeddingService>.Instance);
+        var schema = new RagSchemaInitializer(database, embeddings, Microsoft.Extensions.Logging.Abstractions.NullLogger<RagSchemaInitializer>.Instance);
+        var indexer = new IndexerService(database, embeddings, schema, options, Microsoft.Extensions.Logging.Abstractions.NullLogger<IndexerService>.Instance);
+        var search = new SearchService(database, embeddings, schema, Microsoft.Extensions.Logging.Abstractions.NullLogger<SearchService>.Instance);
+
+        var path = Path.Combine(Path.GetTempPath(), $"rag-smoke-{Guid.NewGuid():N}.md");
+        const string original = "The visitor pass code is amber flamingo.";
+        const string updated = "The visitor pass code is violet pelican.";
+        try
+        {
+            await File.WriteAllTextAsync(path, original, ct);
+            var indexed = await indexer.IndexAsync(path, ct);
+            Assert.Equal(1, indexed.Indexed);
+            Assert.Equal(0, indexed.Failed);
+            Assert.Contains(await search.SearchAsync(original, 10, ct), hit => hit.Path == path && hit.Content.Contains(original));
+
+            await File.WriteAllTextAsync(path, updated, ct);
+            var reindexed = await indexer.IndexAsync(path, ct);
+            Assert.Equal(1, reindexed.Updated);
+            Assert.Equal(0, reindexed.Failed);
+            var hits = await search.SearchAsync(updated, 10, ct);
+            Assert.Contains(hits, hit => hit.Path == path && hit.Content.Contains(updated));
+            Assert.DoesNotContain(hits, hit => hit.Path == path && hit.Content.Contains(original));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 }

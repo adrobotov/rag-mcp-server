@@ -12,6 +12,7 @@
     .\install-client.ps1 -ServerUrl http://localhost:5000
 #>
 
+[CmdletBinding()]
 param(
     [Parameter(Mandatory=$false)]
     [string]$ServerUrl = "http://localhost:5000",

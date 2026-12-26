@@ -4,6 +4,7 @@ using Npgsql;
 using Pgvector;
 using RagServer.Configuration;
 using RagServer.Data;
+using RagServer.Tools;
 
 namespace RagServer.Services;
 
@@ -47,13 +48,20 @@ public sealed class IndexerService
         _schemaPrefix = database.SchemaPrefix();
     }
 
-    public async Task<IndexReport> IndexAsync(string path, CancellationToken ct)
+    /// <summary>
+    /// Performs incremental indexing - only re-embeds chunks that have changed.
+    /// This is more efficient than full re-indexing for large documents with minor changes.
+    /// </summary>
+    public async Task<IndexReport> IndexAsync(string path, CancellationToken ct, bool incremental = false)
     {
-        await _schema.EnsureAsync(ct);
-
         var fullPath = Path.GetFullPath(path);
+        if (!RagTools.IsAllowedPath(_options.AllowedRoots, fullPath))
+            throw new UnauthorizedAccessException("Index path is outside the allowed roots.");
+
+        await _schema.EnsureAsync(ct);
         var files = CollectFiles(fullPath);
 
+        var sw = System.Diagnostics.Stopwatch.StartNew();
         var indexed = 0;
         var updated = 0;
         var skipped = 0;
@@ -63,9 +71,14 @@ public sealed class IndexerService
         {
             ct.ThrowIfCancellationRequested();
 
+            if (!RagTools.IsAllowedPath(_options.AllowedRoots, file))
+                continue;
+
             try
             {
-                var outcome = await IndexFileAsync(file, ct);
+                var outcome = incremental 
+                    ? await IndexFileIncrementalAsync(file, ct)
+                    : await IndexFileAsync(file, ct);
                 switch (outcome)
                 {
                     case IndexOutcome.Indexed: indexed++; break;
@@ -85,7 +98,7 @@ public sealed class IndexerService
             indexed, updated, skipped, errors.Count);
 
         // Record metrics
-        _metrics?.RecordIndex(indexed + updated, 0); // Duration would need stopwatch
+        _metrics?.RecordIndex(indexed + updated, sw.Elapsed.TotalSeconds);
 
         return new IndexReport(indexed, updated, skipped, errors.Count, errors);
     }
@@ -170,6 +183,182 @@ public sealed class IndexerService
 
         _logger.LogInformation("Indexed {File} ({Chunks} chunks)", file, chunks.Count);
         return existing is null ? IndexOutcome.Indexed : IndexOutcome.Updated;
+    }
+
+    /// <summary>
+    /// Performs incremental indexing - only re-embeds chunks that have changed.
+    /// Compares new chunks with existing chunks and only updates changed ones.
+    /// </summary>
+    private async Task<IndexOutcome> IndexFileIncrementalAsync(string file, CancellationToken ct)
+    {
+        var extension = Path.GetExtension(file).ToLowerInvariant();
+        var docType = extension switch
+        {
+            ".md" or ".markdown" => "md",
+            ".pdf" => "pdf",
+            ".txt" => "txt",
+            ".html" or ".htm" => "html",
+            ".docx" => "docx",
+            _ => null,
+        };
+
+        if (docType is null)
+            return IndexOutcome.Skipped;
+
+        var hash = await ComputeHashAsync(file, ct);
+
+        await using var connection = await _database.DataSource.OpenConnectionAsync(ct);
+        var existing = await FindDocumentAsync(connection, file, ct);
+
+        if (existing is { } document && document.Hash == hash)
+        {
+            _logger.LogDebug("Skipping unchanged file {File}", file);
+            return IndexOutcome.Skipped;
+        }
+
+        // Parse the new content
+        IReadOnlyList<DocumentChunk> newChunks;
+        if (docType == "md")
+        {
+            newChunks = DocumentParser.ParseMarkdown(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else if (docType == "txt")
+        {
+            newChunks = DocumentParser.ParseText(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else if (docType == "html")
+        {
+            newChunks = DocumentParser.ParseHtml(await File.ReadAllTextAsync(file, ct), _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else if (docType == "docx")
+        {
+            newChunks = DocumentParser.ParseDocx(file, _options.ChunkSize, _options.ChunkOverlap);
+        }
+        else // pdf
+        {
+            newChunks = DocumentParser.ParsePdf(file, _options.ChunkSize, _options.ChunkOverlap);
+        }
+
+        if (newChunks.Count == 0)
+        {
+            _logger.LogWarning("No text extracted from {File}", file);
+        }
+
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        var metadata = ExtractMetadata(file, docType);
+        var docId = await UpsertDocumentAsync(connection, transaction, file, hash, docType, metadata, ct);
+
+        if (existing is null)
+        {
+            // New document - insert all chunks
+            var texts = newChunks.Select(EmbeddingText).ToList();
+            var vectors = newChunks.Count > 0
+                ? await _embeddings.EmbedDocumentsAsync(texts, ct)
+                : [];
+
+            if (newChunks.Count > 0)
+                await InsertChunksAsync(connection, transaction, docId, newChunks, texts, vectors, ct);
+        }
+        else
+        {
+            // Existing document - only update changed chunks
+            var existingChunks = await GetExistingChunksAsync(connection, docId, ct);
+            var (chunksToDelete, chunksToInsert, textsToEmbed) = ComputeChunkDiff(existingChunks, newChunks);
+
+            // Delete removed chunks
+            if (chunksToDelete.Count > 0)
+            {
+                await using var deleteCmd = new NpgsqlCommand(
+                    $"DELETE FROM {_schemaPrefix}chunks WHERE id = ANY($1) AND doc_id = $2",
+                    connection, transaction);
+                deleteCmd.Parameters.AddWithValue(chunksToDelete.ToArray());
+                deleteCmd.Parameters.AddWithValue(docId);
+                await deleteCmd.ExecuteNonQueryAsync(ct);
+            }
+
+            // Embed and insert new/changed chunks
+            if (chunksToInsert.Count > 0)
+            {
+                var vectors = await _embeddings.EmbedDocumentsAsync(textsToEmbed, ct);
+                await InsertChunksAsync(connection, transaction, docId, chunksToInsert, textsToEmbed, vectors, ct);
+            }
+        }
+
+        await transaction.CommitAsync(ct);
+
+        _logger.LogInformation("Incrementally indexed {File} ({Chunks} chunks)", file, newChunks.Count);
+        return existing is null ? IndexOutcome.Indexed : IndexOutcome.Updated;
+    }
+
+    private async Task<List<(long Id, string Content, string? Heading)>> GetExistingChunksAsync(
+        NpgsqlConnection connection, long docId, CancellationToken ct)
+    {
+        var chunks = new List<(long Id, string Content, string? Heading)>();
+        
+        await using var cmd = new NpgsqlCommand(
+            $"SELECT id, content, heading FROM {_schemaPrefix}chunks WHERE doc_id = $1 ORDER BY ordinal",
+            connection);
+        cmd.Parameters.AddWithValue(docId);
+
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct))
+        {
+            chunks.Add((
+                reader.GetInt64(0),
+                reader.GetString(1),
+                reader.IsDBNull(2) ? null : reader.GetString(2)
+            ));
+        }
+
+        return chunks;
+    }
+
+    private static (List<long> toDelete, List<DocumentChunk> toInsert, List<string> textsToEmbed) ComputeChunkDiff(
+        List<(long Id, string Content, string? Heading)> existingChunks,
+        IReadOnlyList<DocumentChunk> newChunks)
+    {
+        var toDelete = new List<long>();
+        var toInsert = new List<DocumentChunk>();
+        var textsToEmbed = new List<string>();
+
+        // Create a map of existing chunks by content hash
+        var existingMap = existingChunks
+            .ToDictionary(c => ComputeContentHash(c.Content, c.Heading), c => c.Id);
+
+        var processedHashes = new HashSet<string>();
+
+        for (var i = 0; i < newChunks.Count; i++)
+        {
+            var chunk = newChunks[i];
+            var contentHash = ComputeContentHash(chunk.Content, chunk.Heading);
+            processedHashes.Add(contentHash);
+
+            if (!existingMap.ContainsKey(contentHash))
+            {
+                // New or changed chunk - needs to be inserted
+                toInsert.Add(chunk);
+                textsToEmbed.Add(EmbeddingText(chunk));
+            }
+        }
+
+        // Find chunks to delete (existing chunks that are no longer present)
+        foreach (var kvp in existingMap)
+        {
+            if (!processedHashes.Contains(kvp.Key))
+            {
+                toDelete.Add(kvp.Value);
+            }
+        }
+
+        return (toDelete, toInsert, textsToEmbed);
+    }
+
+    private static string ComputeContentHash(string content, string? heading)
+    {
+        var text = string.IsNullOrWhiteSpace(heading) ? content : $"{heading}\n{content}";
+        var hash = SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text));
+        return Convert.ToHexStringLower(hash);
     }
 
     private static string EmbeddingText(DocumentChunk chunk)
@@ -307,7 +496,7 @@ public sealed class IndexerService
         return System.Text.Json.JsonSerializer.Serialize(metadata);
     }
 
-    private static IReadOnlyList<string> CollectFiles(string path)
+    private IReadOnlyList<string> CollectFiles(string path)
     {
         if (File.Exists(path))
             return [path];
@@ -315,8 +504,16 @@ public sealed class IndexerService
         if (!Directory.Exists(path))
             throw new FileNotFoundException($"Path not found: {path}", path);
 
-        return Directory
-            .EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
+        var files = _options.AllowedRoots.Count == 0
+            ? Directory.EnumerateFiles(path, "*.*", SearchOption.AllDirectories)
+            : Directory.EnumerateFiles(path, "*.*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                AttributesToSkip = FileAttributes.ReparsePoint,
+                IgnoreInaccessible = false,
+            });
+
+        return files
             .Where(f =>
             {
                 var extension = Path.GetExtension(f).ToLowerInvariant();

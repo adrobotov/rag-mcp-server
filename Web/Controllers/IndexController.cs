@@ -1,3 +1,5 @@
+using RagServer.Configuration;
+using RagServer.Tools;
 using Microsoft.AspNetCore.Mvc;
 using RagServer.Services;
 
@@ -9,11 +11,13 @@ public class IndexController : ControllerBase
 {
     private readonly IndexerService _indexer;
     private readonly ILogger<IndexController> _logger;
+    private readonly RagOptions _options;
 
-    public IndexController(IndexerService indexer, ILogger<IndexController> logger)
+    public IndexController(IndexerService indexer, ILogger<IndexController> logger, RagOptions options)
     {
         _indexer = indexer;
         _logger = logger;
+        _options = options;
     }
 
     /// <summary>
@@ -24,6 +28,9 @@ public class IndexController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(path))
             return BadRequest(new { error = "Path parameter is required" });
+
+        if (!RagTools.IsAllowedPath(_options.AllowedRoots, path))
+            return StatusCode(403, new { error = "Path is outside the allowed roots" });
 
         try
         {

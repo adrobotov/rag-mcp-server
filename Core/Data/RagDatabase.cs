@@ -65,6 +65,8 @@ public sealed class RagDatabase : IAsyncDisposable
         await using var connection = await _dataSource.OpenConnectionAsync(ct);
 
         await ExecuteAsync(connection, "CREATE EXTENSION IF NOT EXISTS vector;", ct);
+        // The first connection may have loaded types before pgvector was installed.
+        await connection.ReloadTypesAsync(ct);
 
         var schema = GetSchemaName();
         
@@ -83,6 +85,15 @@ public sealed class RagDatabase : IAsyncDisposable
 
         var storedModel = await ReadMetaAsync(connection, schema, "embedding_model", ct);
         var storedDimensions = await ReadMetaAsync(connection, schema, "embedding_dim", ct);
+
+        // Detect model change (even if dimensions match)
+        if (storedModel is not null && !string.Equals(storedModel, model, StringComparison.OrdinalIgnoreCase) && _logger is not null)
+        {
+            _logger.LogWarning(
+                "Embedding model changed from '{StoredModel}' to '{NewModel}'. " +
+                "Re-indexing is recommended for best search quality.",
+                storedModel, model);
+        }
 
         if (storedDimensions is not null && int.TryParse(storedDimensions, out var stored) && stored != dimensions)
         {

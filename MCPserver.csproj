@@ -5,10 +5,12 @@
     <OutputType>Exe</OutputType>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <RootNamespace>RagServer</RootNamespace>
 
     <!-- Set up the NuGet package to be an MCP server -->
     <PackAsTool>true</PackAsTool>
+    <IncludeSymbols>false</IncludeSymbols>
     <PackageType>McpServer</PackageType>
 
     <!-- Set up the MCP server to be a self-contained application that does not rely on a shared framework -->
@@ -33,7 +35,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Tests\**;Core\**;Benchmarks\**;Cli\**;Web\**;Samples\**;Client\**" />
+    <Compile Include="Program.cs" />
     <None Remove="Tests\**;Benchmarks\**;Cli\**;Web\**;Samples\**;Client\**" />
   </ItemGroup>
 

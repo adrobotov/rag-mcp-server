@@ -135,8 +135,8 @@ public sealed class EmbeddingCache : IDisposable
 
     private static long EstimateMemorySize(float[] array)
     {
-        // Array object overhead + data size
-        return System.Runtime.InteropServices.Marshal.SizeOf<Array>() + ((long)array.Length * sizeof(float));
+        // Approximate managed array header plus the float payload.
+        return (3L * IntPtr.Size) + ((long)array.Length * sizeof(float));
     }
 
     public void Dispose()

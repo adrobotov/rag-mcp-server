@@ -335,3 +335,55 @@ ollama embed "test" nomic-embed-text
 - [Architecture](ARCHITECTURE.md) - System architecture
 - [API Reference](API_REFERENCE.md) - Complete API docs
 - [Production Deployment](PRODUCTION_DEPLOYMENT.md) - Deployment guide
+## Проверка индексации и поиска
+
+Из корня репозитория запустите PostgreSQL с pgvector и Ollama:
+
+```sh
+docker compose up -d postgres ollama
+docker compose exec ollama ollama pull nomic-embed-text
+dotnet build RagServer.slnx -c Release
+dotnet test RagServer.slnx -c Release --no-build --filter "FullyQualifiedName~IndexAndSearch_ReflectsUpdatedDocument"
+```
+
+Тест поднимает собственную временную базу через Testcontainers и использует
+Ollama по адресу http://localhost:11434. При уже запущенном Ollama достаточно
+загрузить модель командой `ollama pull nomic-embed-text` и запустить сборку и тест.
+Адрес и модель можно задать через `RAG_OLLAMA_URL` и `RAG_EMBEDDING_MODEL`.
+
+Для ручной проверки HTTP задайте `RAG_PG_CONNECTION` для БД из Compose
+(хост localhost, порт 5432, база vectors, пользователь postgres, пароль из
+`docker-compose.yml`) и запустите `dotnet run --project Web/RagServer.Web.csproj`.
+Откройте Swagger по адресу, указанному сервером при запуске, добавив `/swagger`
+при запуске в режиме Development. Вызовите `POST /api/index` с абсолютным
+путём к Markdown-файлу, затем `GET /api/search` с запросом по его тексту.
+
+Чтобы проверить MCP и HTTP вместе, после сборки запустите
+`pwsh -NoProfile -File scripts/smoke-rag.ps1`. Укажите в
+`RAG_PG_CONNECTION` одноразовую тестовую базу: сценарий создаёт в ней отдельную
+схему. Он индексирует Markdown через MCP, находит его через HTTP,
+обновляет через HTTP и проверяет новый текст через MCP.
+
+## Сетевой пилот Web API
+
+Без ключа Web API принимает обращения с loopback. Для пилота за HTTPS-прокси
+задайте секрет через `RAG_HTTP_API_KEY` и передавайте его в заголовке
+`X-Rag-Api-Key` для HTTP-запросов, включая проверки состояния. Настройте
+`RAG_HTTP_ALLOWED_ORIGINS` как список точных адресов браузерных клиентов через
+запятую, например `https://rag.example.test`. При пустом списке браузерные
+запросы с других источников не получают разрешение CORS.
+
+`GET /health/live` подтверждает, что HTTP-сервер отвечает.
+`GET /health/ready` проверяет доступ к PostgreSQL и получение размерности
+эмбеддингов. При сбое проверки возвращается HTTP 503.
+
+Пилотная конфигурация предполагает один доверенный контур пользователей на
+экземпляр Web API. Общий ключ предоставляет доступ ко всем операциям и
+коллекции экземпляра. Ограничение HTTP-операций с каталогами и проверка
+восстановления базы ещё входят в план пилота.
+
+For authenticated HTTP access, configure both `RAG_HTTP_API_KEY` and
+`RAG_ALLOWED_ROOTS`. Index and delete requests outside those roots are rejected.
+The recursive indexer skips reparse points when roots are restricted. Global
+pruning is disabled in that mode because it cannot safely distinguish documents
+outside the configured roots. Use document-level deletion instead.

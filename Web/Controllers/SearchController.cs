@@ -1,3 +1,5 @@
+using RagServer.Configuration;
+using RagServer.Tools;
 using Microsoft.AspNetCore.Mvc;
 using RagServer.Services;
 
@@ -9,11 +11,13 @@ public class SearchController : ControllerBase
 {
     private readonly SearchService _search;
     private readonly ILogger<SearchController> _logger;
+    private readonly RagOptions _options;
 
-    public SearchController(SearchService search, ILogger<SearchController> logger)
+    public SearchController(SearchService search, ILogger<SearchController> logger, RagOptions options)
     {
         _search = search;
         _logger = logger;
+        _options = options;
     }
 
     /// <summary>
@@ -101,6 +105,10 @@ public class SearchController : ControllerBase
         if (string.IsNullOrWhiteSpace(path))
             return BadRequest(new { error = "Path parameter is required" });
 
+        if (!RagTools.IsAllowedPath(_options.AllowedRoots, path))
+            return StatusCode(403, new { error = "Path is outside the allowed roots" });
+
+
         try
         {
             var deleted = await _search.DeleteDocumentAsync(path, ct);
@@ -119,6 +127,9 @@ public class SearchController : ControllerBase
     [HttpPost("prune")]
     public async Task<IActionResult> PruneMissing(CancellationToken ct)
     {
+        if (_options.AllowedRoots.Count > 0)
+            return Conflict(new { error = "Pruning is disabled when allowed roots are configured; delete documents individually." });
+
         try
         {
             var pruned = await _search.PruneMissingAsync(ct);

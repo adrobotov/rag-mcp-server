@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using System.Runtime.CompilerServices;
+using ModelContextProtocol.Protocol;
 using System.Text.Json;
 using ModelContextProtocol.Server;
 using RagServer.Configuration;
@@ -38,16 +38,15 @@ public sealed class RagTools
     [Description("Semantic + keyword search over the local knowledge base of Markdown, PDF, DOCX, TXT, and HTML files. " +
                  "Returns the most relevant fragments together with the source file and heading, so answers can be cited. " +
                  "Optionally filter by tag, date range, or path prefix.")]
-    public async IAsyncEnumerable<string> SearchAsync(
+    public async Task<CallToolResult> SearchAsync(
         [Description("Search query in natural language")] string query,
         [Description("Maximum number of fragments to return")] int limit = 8,
         [Description("Optional JSON filter object with fields: tag, dateFrom, dateTo, pathPrefix")] string? filterJson = null,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query))
         {
-            yield return "Error: 'query' must not be empty.";
-            yield break;
+            return SearchResult("Error: 'query' must not be empty.");
         }
 
         limit = Math.Clamp(limit, 1, 50);
@@ -72,8 +71,7 @@ public sealed class RagTools
 
             if (parseError)
             {
-                yield return $"Error: Invalid filter JSON: {errorMessage}";
-                yield break;
+                return SearchResult($"Error: Invalid filter JSON: {errorMessage}");
             }
         }
 
@@ -81,18 +79,20 @@ public sealed class RagTools
 
         if (hits.Count == 0)
         {
-            yield return "No matching fragments found. The knowledge base may be empty — call index_path first.";
-            yield break;
+            return SearchResult("No matching fragments found. The knowledge base may be empty — call index_path first.");
         }
 
-        // Yield each hit individually or as a batch. 
-        // For streaming, yielding individually might be better for very large results, 
-        // but yielding as JSON lines is also good.
-        foreach (var hit in hits)
+        return new CallToolResult
         {
-            yield return JsonSerializer.Serialize(hit, JsonOptions);
-        }
+            Content = hits.Select(hit => (ContentBlock)new TextContentBlock
+            {
+                Text = JsonSerializer.Serialize(hit, JsonOptions),
+            }).ToList(),
+        };
     }
+
+    private static CallToolResult SearchResult(string text) =>
+        new() { Content = [new TextContentBlock { Text = text }] };
 
     [McpServerTool(Name = "index_path")]
     [Description("Indexes a file or a folder (Markdown, PDF, DOCX, TXT, HTML) into the knowledge base. " +
@@ -153,12 +153,10 @@ public sealed class RagTools
     private bool IsPathAllowed(string path) => IsAllowedPath(_options.AllowedRoots, path);
 
     /// <summary>
-    /// An empty root list means "no restriction". Otherwise the resolved absolute path
-    /// must be the root itself or live inside one of the roots. Symlinks are resolved
-    /// before the check so a link inside an allowed root cannot escape to a forbidden path.
-    /// Comparison follows the host OS rules: case-insensitive on Windows, case-sensitive elsewhere.
+    /// An empty root list means no restriction. Restricted paths must stay inside
+    /// an allowed root and cannot traverse symbolic links or junctions.
     /// </summary>
-    internal static bool IsAllowedPath(IReadOnlyList<string> allowedRoots, string path)
+    public static bool IsAllowedPath(IReadOnlyList<string> allowedRoots, string path)
     {
         if (allowedRoots.Count == 0)
             return true;
@@ -166,58 +164,35 @@ public sealed class RagTools
         if (string.IsNullOrWhiteSpace(path))
             return false;
 
-        string full;
-        try
-        {
-            // Resolve the path to an absolute form first.
-            full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-
-            // Resolve symlinks/junctions to prevent traversal attacks:
-            // a symlink inside an allowed root could point to a forbidden location.
-            full = ResolveSymlinks(full);
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException)
-        {
-            return false;
-        }
-
         var comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
 
-        return allowedRoots.Any(root =>
-            full.Equals(root, comparison) ||
-            full.StartsWith(root + Path.DirectorySeparatorChar, comparison));
-    }
-
-    /// <summary>
-    /// Resolves symlinks and junctions. On .NET 6+ FileSystemInfo.ResolveLinkTarget does this
-    /// reliably. If the file doesn't exist yet, the path is returned as-is.
-    /// </summary>
-    private static string ResolveSymlinks(string path)
-    {
         try
         {
-            if (File.Exists(path))
+            var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+            if (!allowedRoots.Any(root =>
+                full.Equals(root, comparison) ||
+                full.StartsWith(Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar, comparison)))
+                return false;
+
+            for (string? component = full; component is not null; component = Path.GetDirectoryName(component))
             {
-                var fileInfo = new FileInfo(path);
-                var target = fileInfo.ResolveLinkTarget(true);
-                return target?.FullName ?? path;
+                try
+                {
+                    if ((File.GetAttributes(component) & FileAttributes.ReparsePoint) != 0)
+                        return false;
+                }
+                catch (FileNotFoundException) { }
+                catch (DirectoryNotFoundException) { }
             }
 
-            if (Directory.Exists(path))
-            {
-                var dirInfo = new DirectoryInfo(path);
-                var target = dirInfo.ResolveLinkTarget(true);
-                return target?.FullName ?? path;
-            }
+            return true;
         }
-        catch
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
         {
-            // Resolution failed (permissions, etc.) — fall back to the original path.
+            return false;
         }
-
-        return path;
     }
 
     private static string PathNotAllowedMessage(string path)

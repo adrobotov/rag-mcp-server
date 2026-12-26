@@ -2,6 +2,7 @@ using System.Text;
 using RagServer.Configuration;
 using RagServer.Data;
 using RagServer.Services;
+using RagServer.Tools;
 
 namespace RagServer.Cli;
 
@@ -72,7 +73,7 @@ public sealed class InteractiveCli : IDisposable
 
     private async Task ExecuteCommandAsync(string commandLine, CancellationToken ct)
     {
-        var parts = ParseCommandLine(commandLine);
+        var parts = CommandLineParser.Parse(commandLine);
         if (parts.Length == 0)
             return;
 
@@ -260,39 +261,6 @@ public sealed class InteractiveCli : IDisposable
 
         // Note: Ollama check would require EmbeddingService injection
         Console.WriteLine("  Ollama: (use --health command for full check)");
-    }
-
-    private static string[] ParseCommandLine(string commandLine)
-    {
-        var parts = new List<string>();
-        var current = new StringBuilder();
-        var inQuotes = false;
-        var quoteChar = '"';
-
-        foreach (var c in commandLine)
-        {
-            if (c == quoteChar)
-            {
-                inQuotes = !inQuotes;
-            }
-            else if (char.IsWhiteSpace(c) && !inQuotes)
-            {
-                if (current.Length > 0)
-                {
-                    parts.Add(current.ToString());
-                    current.Clear();
-                }
-            }
-            else
-            {
-                current.Append(c);
-            }
-        }
-
-        if (current.Length > 0)
-            parts.Add(current.ToString());
-
-        return parts.ToArray();
     }
 
     private static string TruncateText(string text, int maxLength)

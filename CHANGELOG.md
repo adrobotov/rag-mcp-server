@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Интеграционные тесты для Web API (WebApiIntegrationTests.cs) с использованием WebApplicationFactory
+- Интеграционные тесты для мультиарендности (MultiTenantIntegrationTests.cs) с Testcontainers
+- Измерение длительности запросов в MetricsService (Stopwatch в SearchService и IndexerService)
+- GitHub Actions CI/CD workflows (.github/workflows/ci.yml, release.yml)
+- Инкрементальная индексация в IndexerService (только изменённые чанки)
+- Автоматическое определение смены модели эмбеддингов в RagDatabase
+- Аналитика поисковых запросов (SearchAnalytics.cs)
+- Стриминг результатов поиска (StreamSearchAsync в SearchService)
+- Документация: BENCHMARK_RESULTS.md, EXPLAIN_PLAN_ANALYSIS.md, PERFORMANCE_OPTIMIZATION.md, PROMETHEUS_GRAFANA.md
+
+### Changed
+- Версия в Directory.Build.props выровнена с CHANGELOG (0.1.2 → 0.1.3)
+- ROADMAP.md обновлён: P3 отмечен как завершённый, добавлены фазы P4-P7
+- Tests/RagServer.Tests.csproj: добавлены ссылки на Web проект и Microsoft.AspNetCore.Mvc.Testing
+- GUI: все надписи переведены на русский язык
+- GUI: поле Limit увеличено (Width 80 → 120)
+- GUI: заголовки и кнопки переведены на русский язык
+
 ## [0.1.3] - 2026-12-17
 
 ### Added

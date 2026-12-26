@@ -9,31 +9,35 @@ SERVER_URL="http://localhost:5000"
 INSTALL_PATH="$HOME/.local/share/ragserver"
 
 # Обработка аргументов
-while [[ $# -gt 0 ]]; do
-    case $1 in
-        --server-url)
-            SERVER_URL="$2"
-            shift 2
-            ;;
-        --install-path)
-            INSTALL_PATH="$2"
-            shift 2
-            ;;
-        --help)
-            echo "Использование: $0 [опции]"
-            echo ""
-            echo "Опции:"
-            echo "  --server-url URL      URL сервера (по умолчанию: http://localhost:5000)"
-            echo "  --install-path PATH   Путь установки (по умолчанию: ~/.local/share/ragserver)"
-            echo "  --help                Показать эту справку"
-            exit 0
-            ;;
-        *)
-            echo "Неизвестная опция: $1"
-            exit 1
-            ;;
-    esac
-done
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            --server-url)
+                SERVER_URL="$2"
+                shift 2
+                ;;
+            --install-path)
+                INSTALL_PATH="$2"
+                shift 2
+                ;;
+            --help)
+                echo "Использование: $0 [опции]"
+                echo ""
+                echo "Опции:"
+                echo "  --server-url URL      URL сервера (по умолчанию: http://localhost:5000)"
+                echo "  --install-path PATH   Путь установки (по умолчанию: ~/.local/share/ragserver)"
+                echo "  --help                Показать эту справку"
+                exit 0
+                ;;
+            *)
+                echo "Неизвестная опция: $1"
+                exit 1
+                ;;
+        esac
+    done
+}
+
+parse_args "$@"
 
 echo "=== Установка RAG MCP Client ==="
 echo "URL сервера: $SERVER_URL"

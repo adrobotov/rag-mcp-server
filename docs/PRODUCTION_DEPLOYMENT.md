@@ -334,6 +334,38 @@ pg_dump -h localhost -U rag_user -d rag_production \
 find $BACKUP_DIR -name "rag_*.sql.gz" -mtime +7 -delete
 ```
 
+#### Restore drill
+
+Use PostgreSQL tools compatible with the source server. The destination server
+must have pgvector installed. Use a fresh destination database and a role that
+can create the extension and restore the archived objects.
+
+```bash
+pg_dump -h "$SOURCE_HOST" -U "$SOURCE_USER" -d "$SOURCE_DB" -Fc -f rag.dump
+createdb -h "$RESTORE_HOST" -U "$RESTORE_USER" -T template0 "$RESTORE_DB"
+pg_restore -h "$RESTORE_HOST" -U "$RESTORE_USER" -d "$RESTORE_DB" \
+  --exit-on-error --single-transaction rag.dump
+```
+
+Use the same embedding model and namespace as the source. Point a separate
+RagServer process at the restored database with `RAG_PG_CONNECTION`. From the
+repository root, run a known query with
+`dotnet run --project MCPserver.csproj -- --search "known query"`.
+Compare the source path and current text against the source installation. Then
+query the restored database with a fresh namespace and check that the original
+results are absent. Record the backup time, restore duration and query results
+before switching traffic.
+
+The custom-format commands above use `pg_restore`. For the gzip-compressed
+plain SQL from the scheduled backup above, restore into a fresh database with
+`gzip -dc rag.sql.gz | psql -X --single-transaction -v ON_ERROR_STOP=1`,
+passing the destination connection options to `psql`.
+
+The database archive contains indexed text and embeddings. Back up the source
+documents, configuration and secrets separately. Preserve the source paths
+when restoring documents so that reindexing and pruning operate on the
+expected files.
+
 #### Automated Backup Cron
 
 ```bash

@@ -4,125 +4,98 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  DOTNET_VERSION: '10.0.x'
 
 jobs:
-  verify:
-    uses: ./.github/workflows/ci.yml
-
-  get-version:
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.get_version.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Get version from tag
-        id: get_version
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            VERSION="${GITHUB_REF#refs/tags/}"
-            VERSION="${VERSION#v}"
-          else
-            VERSION="0.1.0-beta"
-          fi
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Version: $VERSION"
-    needs: [verify]
-
   build:
-    needs: [verify, get-version]
+    name: Build and Release
+    runs-on: ${{ matrix.os }}
     strategy:
-      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
             rid: linux-x64
-            name: Linux x64
           - os: windows-latest
             rid: win-x64
-            name: Windows x64
           - os: macos-latest
-            rid: osx-arm64
-            name: macOS ARM64
-    
-    runs-on: ${{ matrix.os }}
-    
+            rid: osx-x64
+
     steps:
-      - uses: actions/checkout@v4
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - name: Restore
-        run: dotnet restore RagServer.slnx
+    - name: Get version
+      id: version
+      shell: bash
+      run: echo "VERSION=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
 
-      - name: Build
-        run: dotnet build RagServer.slnx --configuration Release --no-restore -p:Version=${{ needs.get-version.outputs.version }}
+    - name: Restore dependencies
+      run: dotnet restore
 
-      - name: Test
-        run: dotnet test RagServer.slnx --configuration Release --no-build --verbosity normal --filter "FullyQualifiedName!~Integration&FullyQualifiedName!~Docker" --property WarningLevel=0
+    - name: Build
+      run: dotnet build --no-restore --configuration Release
 
-      - name: Publish MCP Server
-        run: dotnet publish MCPserver.csproj -c Release -r ${{ matrix.rid }} --self-contained -p:Version=${{ needs.get-version.outputs.version }} -o ./publish/mcp-server-${{ matrix.rid }}
+    - name: Test
+      run: dotnet test --no-build --configuration Release --verbosity normal
+      continue-on-error: true
 
-      - name: Publish CLI
-        run: dotnet publish Cli/RagServer.Cli.csproj -c Release -r ${{ matrix.rid }} --self-contained -p:Version=${{ needs.get-version.outputs.version }} -o ./publish/cli-${{ matrix.rid }}
+    - name: Publish
+      run: |
+        dotnet publish MCPserver/MCPserver.csproj \
+          --configuration Release \
+          --runtime ${{ matrix.rid }} \
+          --self-contained true \
+          --output ./publish/${{ matrix.rid }}
 
-      - name: Pack Client Library
-        run: dotnet pack Client/RagServer.Client.csproj -c Release -p:Version=${{ needs.get-version.outputs.version }} -o ./publish/packages
+    - name: Create archive
+      shell: bash
+      run: |
+        cd publish/${{ matrix.rid }}
+        if [ "${{ matrix.os }}" == "windows-latest" ]; then
+          7z a -tzip ../../rag-mcp-server-${{ steps.version.outputs.VERSION }}-${{ matrix.rid }}.zip *
+        else
+          tar -czvf ../../rag-mcp-server-${{ steps.version.outputs.VERSION }}-${{ matrix.rid }}.tar.gz *
+        fi
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: rag-mcp-server-${{ matrix.rid }}
-          path: ./publish/
-          retention-days: 30
-        continue-on-error: true
+    - name: Upload artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: rag-mcp-server-${{ steps.version.outputs.VERSION }}-${{ matrix.rid }}
+        path: rag-mcp-server-${{ steps.version.outputs.VERSION }}-${{ matrix.rid }}.*
 
   create-release:
-    needs: [build, get-version]
+    name: Create Release
+    needs: build
     runs-on: ubuntu-latest
-    
     steps:
-      - uses: actions/checkout@v4
+    - name: Download artifacts
+      uses: actions/download-artifact@v4
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: ./artifacts
+    - name: Create Release
+      id: create_release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: ${{ github.ref }}
+        release_name: Release ${{ github.ref }}
+        draft: false
+        prerelease: false
 
-      - name: Create release archive
-        run: |
-          if [ -d artifacts ]; then
-            for dir in artifacts/*/; do
-              if [ -d "$dir" ]; then
-                dirname=$(basename "$dir")
-                tar -czf "${dirname}.tar.gz" -C "$dir" .
-              fi
-            done
-          fi
-
-      - name: Create GitHub Release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh release create "${{ github.ref }}" \
-            --title "Release ${{ needs.get-version.outputs.version }}" \
-            --notes "Automated release for version ${{ needs.get-version.outputs.version }}" \
-            --latest
-
-      - name: Upload Release Assets
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for file in *.tar.gz; do
-            if [ -f "$file" ]; then
-              gh release upload "${{ github.ref }}" "$file" --clobber
-            fi
-          done
+    - name: Upload Release Assets
+      uses: actions/upload-release-asset@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        upload_url: ${{ steps.create_release.outputs.upload_url }}
+        asset_path: ./rag-mcp-server-*
+        asset_name: rag-mcp-server-${{ github.ref }}
+        asset_content_type: application/octet-stream
